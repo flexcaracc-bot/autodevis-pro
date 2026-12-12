@@ -1,0 +1,20 @@
+{
+  "supportPhone": "0629129236",
+  "supportWhatsApp": "212629129236",
+  "customers": [
+    {
+      "email": "autocolor.expert@gmail.com",
+      "shopName": "AUTOCOLOR EXPERTS",
+      "startDate": "2026-12-12",
+      "expiresAt": "2027-12-12",
+      "active": true
+    },
+    {
+      "email": "client.demo@gmail.com",
+      "shopName": "GARAGE DEMO",
+      "startDate": "2026-12-12",
+      "expiresAt": "2027-12-12",
+      "active": true
+    }
+  ]
+}

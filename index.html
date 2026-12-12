@@ -1,0 +1,1884 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>AutoDevis Pro — نظام إدارة التقديرات والفواتير للورشات</title>
+  <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800&display=swap" rel="stylesheet">
+  <style id="dynamicPageStyle">
+    @page { size: A4 portrait; margin: 6mm; }
+  
+    /* License & Email Login Gate */
+    .license-gate {
+      position: fixed; inset: 0; background: linear-gradient(135deg, #0f2942 0%, #1e3a5f 100%);
+      z-index: 200; display: flex; align-items: center; justify-content: center; padding: 16px;
+    }
+    .license-gate.hidden { display: none; }
+    .license-card {
+      background: #fff; border-radius: 18px; padding: 26px 22px; width: 100%; max-width: 440px;
+      box-shadow: 0 25px 60px rgba(0,0,0,0.35); text-align: center;
+    }
+    .license-card h2 { margin: 0 0 6px; font-size: 1.25rem; color: var(--navy); font-weight: 800; }
+    .license-card p { margin: 0 0 16px; font-size: 0.84rem; color: var(--muted); }
+    .license-status-msg {
+      padding: 9px 12px; border-radius: 9px; font-size: 0.8rem; font-weight: 700;
+      margin-bottom: 12px; display: none; text-align: right;
+    }
+    .license-status-msg.err { background: #fef2f2; color: #991b1b; border: 1px solid #fecaca; display: block; }
+    .license-status-msg.ok { background: #ecfdf5; color: #065f46; border: 1px solid #6ee7b7; display: block; }
+    .sub-badge {
+      background: #14532d; color: #dcfce7; padding: 3px 8px; border-radius: 6px;
+      font-size: 0.72rem; font-weight: 700; white-space: nowrap;
+    }
+    .sub-badge.warn { background: #9a3412; color: #ffedd5; }
+    .btn-drive { background: #1a73e8; color: #fff; }
+
+  </style>
+  <style>
+    :root {
+      --primary: #d9480f; --primary-dark: #a63306; --primary-soft: #fff4e6;
+      --navy: #0f2942; --navy-soft: #eef4fa; --mech: #0f766e; --mech-soft: #f0fdfa;
+      --slate: #334155; --muted: #64748b; --border: #cbd5e1; --bg: #f1f5f9;
+      --purple: #6d28d9; --purple-soft: #f5f3ff;
+    }
+    * { box-sizing: border-box; }
+    body { margin: 0; font-family: 'Cairo', sans-serif; background: var(--bg); color: var(--navy); }
+
+    /* Topbar */
+    .app-topbar {
+      background: var(--navy); color: #fff; padding: 9px 16px; display: flex; flex-wrap: wrap;
+      align-items: center; justify-content: space-between; gap: 10px; position: sticky; top: 0; z-index: 40;
+      box-shadow: 0 2px 10px rgba(0,0,0,0.15);
+    }
+    .brand-title { display: flex; align-items: center; gap: 8px; font-weight: 800; font-size: 0.96rem; }
+    .brand-badge { background: var(--primary); padding: 2px 8px; border-radius: 6px; font-size: 0.74rem; }
+    .toolbar-group { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+    .topbar-select { background: #1e3a5f; color: #fff; border: 1px solid #3b5b84; border-radius: 8px; padding: 6px 8px; font-family: inherit; font-weight: 600; font-size: 0.82rem; }
+    .btn { border: none; border-radius: 8px; padding: 6px 10px; font-family: inherit; font-weight: 700; cursor: pointer; font-size: 0.81rem; display: inline-flex; align-items: center; gap: 5px; transition: opacity 0.15s; }
+    .btn:hover { opacity: 0.92; }
+    .btn-primary { background: var(--primary); color: #fff; }
+    .btn-mech { background: var(--mech); color: #fff; }
+    .btn-purple { background: var(--purple); color: #fff; }
+    .btn-gold { background: #b45309; color: #fff; }
+    .btn-light { background: #fff; color: var(--navy); border: 1px solid var(--border); }
+    .btn-soft-orange { background: var(--primary-soft); color: var(--primary-dark); border: 1px solid #fdba74; }
+    .btn-danger-ghost { background: transparent; color: #b91c1c; border: 1px solid #fecaca; padding: 3px 7px; border-radius: 6px; cursor: pointer; font-size: 0.74rem; font-weight: 700; }
+
+    /* 3-Column Workspace */
+    .main-grid {
+      display: grid;
+      grid-template-columns: minmax(340px, 435px) minmax(0, 1fr) minmax(265px, 315px);
+      gap: 14px; padding: 14px; max-width: 1860px; margin: 0 auto; align-items: start;
+    }
+    .main-grid.hide-archive { grid-template-columns: minmax(350px, 460px) minmax(0, 1fr); }
+    .main-grid.hide-archive .archive-panel { display: none; }
+
+    .builder-panel, .archive-panel {
+      background: #fff; border-radius: 14px; border: 1px solid var(--border); padding: 12px;
+      box-shadow: 0 4px 14px rgba(15, 23, 42, 0.04);
+    }
+    .archive-panel { position: sticky; top: 62px; max-height: calc(100vh - 76px); display: flex; flex-direction: column; }
+
+    .archive-header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 8px; padding-bottom: 6px; border-bottom: 1.5px solid #e2e8f0; }
+    .archive-header h3 { margin: 0; font-size: 0.9rem; font-weight: 800; color: var(--navy); }
+    .archive-filter-pills { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 5px; margin-bottom: 8px; }
+    .filter-pill { border: 1px solid var(--border); background: #f8fafc; color: var(--slate); border-radius: 7px; padding: 5px 4px; font-size: 0.75rem; font-weight: 800; cursor: pointer; font-family: inherit; }
+    .filter-pill.active { background: var(--navy); color: #fff; border-color: var(--navy); }
+    .archive-search { width: 100%; border: 1px solid var(--border); border-radius: 8px; padding: 6px 9px; font-family: inherit; font-size: 0.8rem; margin-bottom: 8px; }
+    .archive-list { flex: 1 1 auto; overflow-y: auto; display: flex; flex-direction: column; gap: 8px; }
+    .archive-card { border: 1px solid #e2e8f0; border-radius: 10px; padding: 9px; background: #fafcff; }
+    .archive-card.current-doc { border-color: var(--primary); background: #fff8f3; }
+    .ac-top { display: flex; justify-content: space-between; align-items: center; gap: 6px; margin-bottom: 4px; }
+    .ac-type-badge { font-size: 0.68rem; font-weight: 800; padding: 2px 6px; border-radius: 5px; }
+    .ac-type-devis { background: #fff4e6; color: #c2410c; border: 1px solid #fdba74; }
+    .ac-type-facture { background: #ecfdf5; color: #047857; border: 1px solid #6ee7b7; }
+    .ac-converted-tag { font-size: 0.66rem; font-weight: 800; background: #f3e8ff; color: #6d28d9; padding: 1px 5px; border-radius: 4px; margin-inline-start: 4px; }
+    .ac-num { font-weight: 800; font-size: 0.8rem; color: var(--navy); }
+    .ac-meta { font-size: 0.73rem; color: var(--slate); line-height: 1.35; margin-bottom: 6px; }
+    .ac-actions { display: flex; flex-wrap: wrap; gap: 5px; }
+    .ac-btn { border: 1px solid var(--border); background: #fff; color: var(--navy); border-radius: 6px; padding: 3px 7px; font-size: 0.72rem; font-weight: 800; cursor: pointer; font-family: inherit; }
+    .ac-btn-open { background: var(--navy); color: #fff; border-color: var(--navy); }
+    .ac-btn-convert { background: var(--mech); color: #fff; border-color: var(--mech); }
+    .ac-btn-del { color: #b91c1c; border-color: #fecaca; }
+
+    /* Step Tabs */
+    .step-tabs-3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 5px; background: #f1f5f9; padding: 4px; border-radius: 10px; margin-bottom: 10px; }
+    .step-tab { border: none; background: transparent; padding: 7px 4px; border-radius: 8px; font-weight: 800; color: var(--muted); cursor: pointer; font-family: inherit; font-size: 0.74rem; }
+    .step-tab.active { background: var(--navy); color: #fff; }
+
+    .section-box { border: 1px solid #e2e8f0; border-radius: 12px; padding: 11px; margin-bottom: 10px; background: #fafcff; }
+    .section-title { font-size: 0.85rem; font-weight: 800; margin: 0 0 8px; display: flex; justify-content: space-between; align-items: center; gap: 6px; }
+    .form-row-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 7px; margin-bottom: 7px; }
+    .form-row-3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 7px; margin-bottom: 7px; }
+    .field-group { display: flex; flex-direction: column; gap: 3px; margin-bottom: 7px; }
+    .field-group label { font-size: 0.74rem; font-weight: 700; color: var(--slate); }
+    .field-group input, .field-group select, .field-group textarea { border: 1px solid var(--border); border-radius: 8px; padding: 5px 8px; font-family: inherit; font-size: 0.83rem; width: 100%; background: #fff; }
+
+    .auto-num-wrap { display: flex; gap: 4px; align-items: center; }
+    .auto-num-wrap input { flex: 1; font-weight: 800; color: var(--primary-dark); background: #fffaf5; }
+    .btn-mini-auto { border: 1px solid #fdba74; background: var(--primary-soft); color: var(--primary-dark); border-radius: 7px; padding: 5px 7px; font-size: 0.75rem; font-weight: 800; cursor: pointer; }
+
+    .action-choice-pills { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin-bottom: 7px; }
+    .action-pill-btn { border: 1.5px solid var(--border); background: #fff; color: var(--navy); border-radius: 8px; padding: 6px 5px; font-size: 0.77rem; font-weight: 800; cursor: pointer; font-family: inherit; }
+    .action-pill-btn.active-replace { background: #eff6ff; border-color: #1d4ed8; color: #1e3a8a; }
+    .action-pill-btn.active-repair { background: #fef3c7; border-color: #b45309; color: #78350f; }
+    .action-pill-btn.active-paint { background: var(--primary-soft); border-color: var(--primary); color: var(--primary-dark); }
+    .action-pill-btn.active-both { background: #f3e8ff; border-color: #7e22ce; color: #581c87; }
+    .action-pill-btn.active-carrosserie { background: var(--primary-soft); border-color: var(--primary); color: var(--primary-dark); }
+    .action-pill-btn.active-mecanique { background: var(--mech-soft); border-color: var(--mech); color: #115e59; }
+
+    .quick-service-row { border: 1px solid #e2e8f0; border-radius: 10px; padding: 7px 9px; margin-bottom: 7px; background: #fff; }
+    .quick-service-row.active-srv { border-color: var(--primary); background: #fffaf5; }
+    .qs-top { display: flex; align-items: center; justify-content: space-between; gap: 6px; margin-bottom: 5px; }
+    .qs-check-label { display: flex; align-items: center; gap: 6px; font-weight: 800; font-size: 0.79rem; cursor: pointer; }
+    .qs-check-label input[type="checkbox"] { width: 15px; height: 15px; accent-color: var(--primary); cursor: pointer; }
+    .qs-total { font-weight: 800; font-size: 0.78rem; color: var(--primary-dark); white-space: nowrap; }
+    .qs-inputs { display: grid; grid-template-columns: 1fr 1fr; gap: 7px; }
+    .qs-mini-field { display: flex; flex-direction: column; gap: 2px; }
+    .qs-mini-field span { font-size: 0.68rem; font-weight: 700; color: var(--muted); }
+    .qs-mini-field input { border: 1px solid var(--border); border-radius: 6px; padding: 4px 6px; font-family: inherit; font-size: 0.8rem; width: 100%; }
+
+    .mini-list { max-height: 170px; overflow-y: auto; border: 1px solid #e2e8f0; border-radius: 10px; background: #fff; padding: 5px; margin-top: 7px; }
+    .mini-item { display: flex; justify-content: space-between; align-items: center; gap: 6px; padding: 5px; border-bottom: 1px dashed #e2e8f0; font-size: 0.78rem; }
+    .mini-item:last-child { border-bottom: none; }
+    .badge-cat { display: inline-block; padding: 1px 5px; border-radius: 4px; font-size: 0.68rem; font-weight: 800; margin-inline-end: 4px; }
+    .badge-car { background: #ffedd5; color: #9a3412; }
+    .badge-mec { background: #ccfbf1; color: #115e59; }
+    .switch-row { display: flex; justify-content: space-between; align-items: center; padding: 6px 9px; border-radius: 8px; background: #f8fafc; border: 1px solid #e2e8f0; margin-bottom: 7px; font-size: 0.81rem; font-weight: 700; }
+
+    /* AI Multi-Photo Gallery */
+    .ai-dropzone { border: 2px dashed #94a3b8; border-radius: 12px; padding: 14px 10px; text-align: center; background: #fff; cursor: pointer; margin-bottom: 10px; }
+    .ai-dropzone:hover { border-color: var(--primary); background: #fffaf5; }
+    .ai-gallery { display: grid; grid-template-columns: 1fr; gap: 8px; margin-bottom: 10px; }
+    .ai-photo-card { position: relative; border-radius: 10px; overflow: hidden; border: 1px solid var(--border); background: #0f172a; }
+    .ai-photo-card img { display: block; width: 100%; height: auto; }
+    .ai-photo-badge { position: absolute; top: 6px; right: 6px; z-index: 5; background: rgba(15,41,66,0.85); color: #fff; font-size: 0.68rem; font-weight: 800; padding: 2px 7px; border-radius: 6px; }
+    .ai-photo-del { position: absolute; top: 6px; left: 6px; z-index: 5; background: rgba(220,38,38,0.9); color: #fff; border: none; border-radius: 6px; padding: 2px 7px; font-size: 0.72rem; font-weight: 800; cursor: pointer; }
+    .ai-box-overlay { position: absolute; border: 2px solid #ef4444; background: rgba(239,68,68,0.14); border-radius: 4px; pointer-events: none; }
+    .ai-box-overlay.sev-med { border-color: #f97316; background: rgba(249,115,22,0.14); }
+    .ai-box-overlay.sev-low { border-color: #eab308; background: rgba(234,179,8,0.14); }
+    .ai-box-label { position: absolute; top: -19px; right: 0; background: #dc2626; color: #fff; font-size: 0.65rem; font-weight: 800; padding: 1px 5px; border-radius: 4px; white-space: nowrap; }
+    .ai-status-banner { padding: 8px 10px; border-radius: 8px; font-size: 0.78rem; font-weight: 700; margin-bottom: 8px; display: none; }
+    .ai-status-ok { background: #ecfdf5; color: #065f46; border: 1px solid #6ee7b7; }
+    .ai-status-loading { background: #eff6ff; color: #1e40af; border: 1px solid #93c5fd; }
+    .ai-status-err { background: #fef2f2; color: #991b1b; border: 1px solid #fecaca; }
+    .ai-detected-item { display: flex; align-items: flex-start; gap: 7px; padding: 7px 8px; border: 1px solid #e2e8f0; border-radius: 8px; background: #fff; margin-bottom: 6px; font-size: 0.78rem; }
+
+    /* Action Symbol Badges */
+    .op-badge { display: inline-flex; align-items: center; gap: 4px; padding: 1px 6px; border-radius: 4px; font-weight: 700; font-size: 0.72rem; white-space: nowrap; }
+    .op-sym { display: inline-flex; align-items: center; justify-content: center; width: 15px; height: 15px; border-radius: 3px; font-size: 0.72rem; font-weight: 900; line-height: 1; }
+    .op-replace { background: #eff6ff; color: #1e3a8a; border: 1px solid #bfdbfe; }
+    .op-replace .op-sym { background: #1d4ed8; color: #fff; }
+    .op-paint { background: #fff4e6; color: #9a3412; border: 1px solid #fed7aa; }
+    .op-paint .op-sym { background: #d9480f; color: #fff; }
+    .op-both { background: #f3e8ff; color: #581c87; border: 1px solid #d8b4fe; }
+    .op-both .op-sym { background: #7e22ce; color: #fff; }
+    .op-repair { background: #fef3c7; color: #78350f; border: 1px solid #fde68a; }
+    .op-repair .op-sym { background: #b45309; color: #fff; }
+
+    /* ================= DOCUMENT PREVIEW & 4 TEMPLATES ================= */
+    .preview-pane { display: flex; flex-direction: column; align-items: center; gap: 10px; overflow-x: auto; }
+    .sheet { background: #fff; color: #0f172a; border: 1px solid #cbd5e1; box-shadow: 0 10px 30px rgba(15,23,42,0.08); display: flex; flex-direction: column; }
+    .sheet.format-a4 { width: 210mm; max-width: 100%; min-height: 280mm; padding: 8mm 10mm; border-radius: 6px; font-size: 12px; line-height: 1.3; }
+    .sheet.format-thermal-80 { width: 80mm; min-height: auto; padding: 3.5mm 2.5mm; font-size: 9.5px; line-height: 1.25; }
+    .sheet.format-thermal-58 { width: 58mm; min-height: auto; padding: 2.5mm 2mm; font-size: 8.5px; line-height: 1.2; }
+    .sheet-body { flex: 1 0 auto; }
+    .sheet-bottom { margin-top: auto; padding-top: 8px; }
+
+    .doc-header { display: flex; justify-content: space-between; align-items: center; border-bottom: 2.5px solid var(--primary); padding-bottom: 6px; margin-bottom: 7px; gap: 10px; }
+    .sheet.format-thermal-80 .doc-header, .sheet.format-thermal-58 .doc-header { flex-direction: column; align-items: center; text-align: center; gap: 4px; }
+    .shop-name-fr { font-size: 1.12rem; font-weight: 800; color: var(--navy); line-height: 1.2; }
+    .shop-name-ar { font-size: 0.95rem; font-weight: 800; color: var(--primary-dark); line-height: 1.2; }
+    .shop-sub { font-size: 0.72rem; color: var(--muted); }
+    .logo-box { border: 1.5px solid var(--primary); background: var(--primary-soft); border-radius: 8px; padding: 5px 10px; text-align: center; max-width: 165px; }
+    .logo-box img { max-height: 54px; max-width: 150px; object-fit: contain; display: block; margin: 0 auto; }
+    .doc-banner { display: flex; flex-wrap: wrap; justify-content: space-between; background: var(--navy-soft); border: 1px solid #cbd5e1; border-radius: 6px; padding: 5px 10px; margin-bottom: 6px; font-weight: 800; font-size: 0.84rem; }
+    .meta-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 3px 12px; border: 1px solid #cbd5e1; border-radius: 6px; padding: 5px 10px; margin-bottom: 7px; font-size: 0.78rem; }
+    .sheet.format-thermal-80 .meta-grid, .sheet.format-thermal-58 .meta-grid { grid-template-columns: 1fr; font-size: 0.74rem; }
+
+    .block-heading { color: #fff; font-weight: 800; font-size: 0.78rem; padding: 4px 8px; border-radius: 5px 5px 0 0; margin-top: 6px; display: flex; justify-content: space-between; }
+    .head-carrosserie { background: var(--primary); }
+    .head-mecanique { background: var(--mech); }
+    .head-services { background: var(--navy); }
+
+    table.doc-table { width: 100%; border-collapse: collapse; font-size: 0.76rem; margin-bottom: 4px; }
+    table.doc-table th, table.doc-table td { border: 1px solid #cbd5e1; padding: 3.5px 5px; vertical-align: middle; }
+    table.doc-table thead th { background: #f1f5f9; font-weight: 800; font-size: 0.73rem; white-space: nowrap; }
+    .col-nowrap { white-space: nowrap; }
+    .subtotal-row td { background: #f8fafc; font-weight: 800; padding: 4px 6px; }
+
+    .bottom-summary-grid { display: grid; grid-template-columns: 1.25fr 1fr; gap: 10px; align-items: end; }
+    .sheet.format-thermal-80 .bottom-summary-grid, .sheet.format-thermal-58 .bottom-summary-grid { grid-template-columns: 1fr; gap: 6px; }
+    .note-box { border: 1px dashed #94a3b8; border-radius: 6px; padding: 5px 8px; font-size: 0.72rem; background: #f8fafc; margin-bottom: 6px; }
+    .stamp-box { border: 2px solid #1d4ed8; color: #1e3a8a; background: rgba(239,246,255,0.55); border-radius: 10px; padding: 5px 10px; width: 195px; text-align: center; transform: rotate(-2deg); font-size: 0.76rem; }
+    .stamp-img-wrap img { max-height: 80px; max-width: 190px; object-fit: contain; display: block; }
+    .totals-table { width: 100%; border-collapse: collapse; font-size: 0.78rem; }
+    .totals-table td { border: 1px solid #cbd5e1; padding: 4px 7px; }
+    .totals-table td:last-child { font-weight: 800; text-align: end; white-space: nowrap; }
+    .totals-table tr.ttc-row td { background: var(--navy); color: #fff; font-weight: 800; font-size: 0.84rem; }
+    .doc-footer { margin-top: 8px; padding-top: 5px; border-top: 2px solid var(--primary); text-align: center; font-size: 0.68rem; font-weight: 600; color: var(--slate); }
+
+    /* Template 2: Modern Dark Header */
+    .sheet.tpl-modern .doc-header {
+      background: var(--navy); color: #fff; padding: 10px 14px; border-radius: 8px; border-bottom: 4px solid var(--primary);
+    }
+    .sheet.tpl-modern .shop-name-fr { color: #fff; }
+    .sheet.tpl-modern .shop-name-ar { color: #fdba74; }
+    .sheet.tpl-modern .shop-sub { color: #cbd5e1; }
+    .sheet.tpl-modern .logo-box { background: #fff; border-color: #fff; }
+
+    /* Template 3: Minimal / Eco Print */
+    .sheet.tpl-minimal .doc-header { border-bottom: 2px solid #0f172a; }
+    .sheet.tpl-minimal .block-heading { background: #f1f5f9 !important; color: #0f172a !important; border: 1px solid #94a3b8; border-bottom: none; }
+    .sheet.tpl-minimal .totals-table tr.ttc-row td { background: #1e293b !important; color: #fff !important; }
+    .sheet.tpl-minimal .doc-footer { border-top-color: #0f172a; }
+
+    /* Template 4: Executive Bordered */
+    .sheet.tpl-executive { border-top: 8px solid var(--primary); }
+    .sheet.tpl-executive .doc-banner { background: var(--primary-soft); border-color: var(--primary); color: var(--primary-dark); }
+    .sheet.tpl-executive .meta-grid { border-inline-start: 4px solid var(--navy); background: #f8fafc; }
+
+    /* Modals (Onboarding / Shop Settings / Clients / Gemini) */
+    .modal-backdrop {
+      position: fixed; inset: 0; background: rgba(15, 23, 42, 0.65); z-index: 90;
+      display: none; align-items: center; justify-content: center; padding: 14px;
+    }
+    .modal-backdrop.open { display: flex; }
+    .modal-box {
+      background: #fff; border-radius: 16px; padding: 20px; width: 100%; max-width: 640px;
+      max-height: 92vh; overflow-y: auto; box-shadow: 0 24px 50px rgba(0,0,0,0.3);
+    }
+    .tpl-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin-bottom: 10px; }
+    .tpl-card {
+      border: 2px solid #e2e8f0; border-radius: 10px; padding: 8px 6px; text-align: center;
+      cursor: pointer; font-size: 0.76rem; font-weight: 800; background: #fafcff;
+    }
+    .tpl-card.active { border-color: var(--primary); background: var(--primary-soft); color: var(--primary-dark); }
+    .color-dots { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+    .color-dot { width: 28px; height: 28px; border-radius: 50%; cursor: pointer; border: 2px solid #fff; box-shadow: 0 0 0 2px #cbd5e1; }
+    .color-dot.active { box-shadow: 0 0 0 3px #0f2942; transform: scale(1.1); }
+
+    .upload-preview-row { display: flex; align-items: center; gap: 10px; background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 10px; padding: 8px; }
+    .upload-preview-thumb { width: 64px; height: 48px; border-radius: 6px; border: 1px dashed #94a3b8; display: flex; align-items: center; justify-content: center; overflow: hidden; background: #fff; font-size: 0.7rem; color: #94a3b8; }
+    .upload-preview-thumb img { max-width: 100%; max-height: 100%; object-fit: contain; }
+
+    .toast { position: fixed; bottom: 18px; left: 18px; background: var(--navy); color: #fff; padding: 9px 14px; border-radius: 9px; font-size: 0.84rem; font-weight: 700; opacity: 0; pointer-events: none; transition: all 0.2s; z-index: 120; }
+    .toast.show { opacity: 1; }
+
+    @media (max-width: 1280px) {
+      .main-grid { grid-template-columns: minmax(340px, 440px) minmax(0, 1fr); }
+      .archive-panel { grid-column: 1 / -1; position: static; max-height: 420px; }
+    }
+    @media (max-width: 900px) { .main-grid { grid-template-columns: 1fr; } .tpl-grid { grid-template-columns: 1fr 1fr; } }
+
+    @media print {
+      html, body { background: #fff !important; margin: 0 !important; padding: 0 !important; -webkit-print-color-adjust: exact !important; print-color-adjust: exact !important; }
+      .app-topbar, .builder-panel, .archive-panel, .modal-backdrop, .toast { display: none !important; }
+      .main-grid { display: block !important; padding: 0 !important; margin: 0 !important; max-width: none !important; }
+      .preview-pane { display: block !important; margin: 0 !important; padding: 0 !important; overflow: visible !important; }
+      .sheet { box-shadow: none !important; border: none !important; margin: 0 auto !important; page-break-inside: avoid !important; break-inside: avoid !important; }
+      .sheet.format-a4 { width: 198mm !important; min-height: 274mm !important; padding: 3mm 4mm !important; }
+      .sheet.format-thermal-80 { width: 76mm !important; min-height: auto !important; padding: 2mm !important; }
+      .sheet.format-thermal-58 { width: 54mm !important; min-height: auto !important; padding: 1.5mm !important; }
+    }
+  </style>
+<script src="https://accounts.google.com/gsi/client" async defer></script>
+  <link rel="manifest" href="./manifest.json" />
+  <meta name="theme-color" content="#0f2942" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-title" content="AutoDevis Pro" />
+</head>
+<body>
+
+  <!-- EMAIL LOGIN & 1-YEAR LICENSE GATE -->
+  <div id="licenseGate" class="license-gate">
+    <div class="license-card">
+      <div style="font-size:2.2rem;margin-bottom:6px;">🔐</div>
+      <h2>AutoDevis Pro — تسجيل الدخول</h2>
+      <p>أدخل بريدك الإلكتروني المسجّل لتفعيل اشتراكك السنوي وربط الحفظ السحابي على Google Drive</p>
+
+      <div id="licenseErrorBox" class="license-status-msg"></div>
+
+      <div class="field-group" style="text-align:right;">
+        <label>البريد الإلكتروني (Gmail)</label>
+        <input type="email" id="loginEmailInput" placeholder="example@gmail.com" dir="ltr" style="text-align:left;padding:9px 11px;font-size:0.95rem;" />
+      </div>
+
+      <button type="button" id="btnVerifyLicense" class="btn btn-primary" style="width:100%;justify-content:center;padding:10px;font-size:0.95rem;margin-top:6px;" onclick="verifyCustomerEmail()">
+        🚀 دخول وتفعيل الحساب
+      </button>
+
+      <div id="expiredRenewalBox" style="display:none;margin-top:14px;padding-top:12px;border-top:1px dashed #cbd5e1;">
+        <div style="font-size:0.82rem;font-weight:800;color:#b91c1c;margin-bottom:8px;">
+          انتهت مدة اشتراكك السنوي (سنة واحدة). للتجديد وتفعيل الحساب مجدداً:
+        </div>
+        <a id="whatsappRenewLink" href="#" target="_blank" class="btn btn-mech" style="width:100%;justify-content:center;text-decoration:none;padding:9px;">
+          💬 تواصل عبر واتساب للتجديد
+        </a>
+      </div>
+    </div>
+  </div>
+
+  <header class="app-topbar">
+    <div class="brand-title">
+      <span id="topbarShopName">AutoDevis Pro</span>
+      <span class="brand-badge">DEVIS & FACTURE</span>
+      <span id="subDaysBadge" class="sub-badge" style="display:none;"></span>
+    </div>
+    <div class="toolbar-group">
+      <select id="langSelect" class="topbar-select" onchange="renderPreview()">
+        <option value="fr_ar" selected>FR + العربية</option>
+        <option value="ar">العربية فقط</option>
+        <option value="fr">Français uniquement</option>
+      </select>
+      <select id="formatSelect" class="topbar-select" onchange="onFormatChange()">
+        <option value="a4" selected>A4 (ورقة واحدة)</option>
+        <option value="thermal-80">طابعة حرارية 80mm</option>
+        <option value="thermal-58">طابعة حرارية 58mm</option>
+      </select>
+      <button type="button" id="btnInstallPwa" class="btn btn-purple" style="display:none;" onclick="installPwaApp()">📲 تثبيت التطبيق</button>
+      <button type="button" class="btn btn-gold" onclick="openShopSettingsModal(false)">🏪 إعدادات المحل والشكل</button>
+      <button type="button" class="btn btn-light" onclick="openClientsModal()">👥 الزبناء (<span id="topClientsCount">0</span>)</button>
+      <button type="button" class="btn btn-light" onclick="toggleArchivePanel()">📂 السجل (<span id="topArchiveCount">0</span>)</button>
+      <button type="button" class="btn btn-drive" onclick="syncToGoogleDrive()">☁️ حفظ Drive</button>
+      <button type="button" class="btn btn-light" onclick="restoreFromGoogleDrive()" title="استرجاع البيانات من Google Drive">☁️ استرجاع</button>
+      <button type="button" class="btn btn-mech" onclick="saveCurrentDocument()">💾 حفظ</button>
+      <button type="button" class="btn btn-primary" onclick="printSinglePage()">🖨️ طباعة</button>
+    </div>
+  </header>
+
+  <main id="mainGrid" class="main-grid">
+    <!-- COLUMN 1: BUILDER -->
+    <aside class="builder-panel">
+      <div class="step-tabs-3">
+        <button type="button" id="tabPieces" class="step-tab active" onclick="switchStep('pieces')">1. الأجزاء</button>
+        <button type="button" id="tabServices" class="step-tab" onclick="switchStep('services')">2. الخدمات</button>
+        <button type="button" id="tabAiPhoto" class="step-tab" onclick="switchStep('ai')">📷 3. تصوير الحادثة IA</button>
+      </div>
+
+      <div class="section-box">
+        <h3 class="section-title">
+          <span>معلومات الوثيقة والزبون</span>
+          <div style="display:flex;gap:5px;">
+            <button type="button" class="btn btn-light" style="padding:3px 7px;font-size:0.72rem;" onclick="startNewDocument('DEVIS')">➕ دوفي</button>
+            <button type="button" class="btn btn-light" style="padding:3px 7px;font-size:0.72rem;" onclick="startNewDocument('FACTURE')">➕ فاتورة</button>
+          </div>
+        </h3>
+        <div class="form-row-3">
+          <div class="field-group">
+            <label>النوع</label>
+            <select id="docType" onchange="onDocTypeManualChange()">
+              <option value="DEVIS">DEVIS (تقدير)</option>
+              <option value="FACTURE">FACTURE (فاتورة)</option>
+            </select>
+          </div>
+          <div class="field-group">
+            <label>الرقم الأوتوماتيكي</label>
+            <div class="auto-num-wrap">
+              <input type="text" id="docNumber" oninput="renderPreview()" />
+              <button type="button" class="btn-mini-auto" onclick="assignAutoNumber()">🔄</button>
+            </div>
+          </div>
+          <div class="field-group"><label>التاريخ</label><input type="date" id="docDate" oninput="renderPreview()" /></div>
+        </div>
+
+        <!-- Quick Client Selector -->
+        <div class="field-group">
+          <label style="display:flex;justify-content:space-between;align-items:center;">
+            <span>اختيار زبون مسجل (أو أضف زبوناً جديداً)</span>
+            <button type="button" class="ac-btn" onclick="saveCurrentClientToDirectory()">💾 حفظ هذا الزبون</button>
+          </label>
+          <select id="quickClientSelect" onchange="onQuickClientSelect()">
+            <option value="">— زبون جديد / كتابة يدوية —</option>
+          </select>
+        </div>
+
+        <div class="form-row-2">
+          <div class="field-group"><label>اسم الزبون / Client</label><input type="text" id="clientName" placeholder="اسم الزبون أو الشركة" oninput="renderPreview()" /></div>
+          <div class="field-group"><label>الهاتف / Tél</label><input type="text" id="clientPhone" placeholder="06XXXXXXXX" oninput="renderPreview()" /></div>
+        </div>
+        <div class="form-row-3">
+          <div class="field-group">
+            <label>الماركة / Marque</label>
+            <select id="brandSelect" onchange="onBrandChange()"></select>
+            <input type="text" id="brandCustom" placeholder="اكتب الماركة..." style="display:none;margin-top:4px;" oninput="renderPreview()" />
+          </div>
+          <div class="field-group">
+            <label>الموديل / Modèle</label>
+            <select id="modelSelect" onchange="onModelChange()"></select>
+            <input type="text" id="modelCustom" placeholder="اكتب الموديل..." style="display:none;margin-top:4px;" oninput="renderPreview()" />
+          </div>
+          <div class="field-group">
+            <label>الترقيم / Immat</label>
+            <input type="text" id="plate" placeholder="12345-A-1" oninput="renderPreview()" />
+          </div>
+        </div>
+      </div>
+
+      <!-- STEP 1: PIÈCES -->
+      <div id="panelPieces" class="section-box">
+        <h3 class="section-title"><span>إضافة جزء (كاروسري أو ميكانيك)</span><span style="font-size:0.74rem;color:var(--primary-dark);">خطوة 1 من 2</span></h3>
+        <div class="field-group">
+          <label>اختر القسم</label>
+          <div class="action-choice-pills">
+            <button type="button" id="btnCatCarrosserie" class="action-pill-btn active-carrosserie" onclick="selectPartSection('CARROSSERIE')">🚗 كاروسري (Carrosserie)</button>
+            <button type="button" id="btnCatMecanique" class="action-pill-btn" onclick="selectPartSection('MECANIQUE')">⚙️ ميكانيك (Mécanique)</button>
+          </div>
+        </div>
+
+        <div id="carrosserieSubFilterWrap" class="field-group">
+          <label>نوع أجزاء الكاروسري</label>
+          <select id="carrosserieSubFilter" onchange="populatePartCatalogDropdown()">
+            <option value="ALL_CAR" selected>كل أجزاء الكاروسري (خارجية + داخلية)</option>
+            <option value="carrosserie_exterieure">كاروسري خارجية فقط</option>
+            <option value="carrosserie_interieure">كاروسري داخلية فقط</option>
+          </select>
+        </div>
+
+        <div class="field-group">
+          <label id="catalogSelectLabel">اختر الجزء من القائمة</label>
+          <input type="text" id="partSearchInput" placeholder="🔍 ابحث بسرعة عن أي جزء..." oninput="populatePartCatalogDropdown()" style="margin-bottom:5px;" />
+          <select id="partCatalogSelect" onchange="onSelectCatalogPart()"></select>
+        </div>
+
+        <div class="field-group">
+          <label>وصف الجزء / Description</label>
+          <input type="text" id="pieceDesc" placeholder="اختر من القائمة أعلاه أو اكتب يدوياً..." />
+        </div>
+
+        <div class="field-group">
+          <label id="operationLabel">نوع العملية</label>
+          <div id="opsCarrosserie" class="action-choice-pills">
+            <button type="button" data-op="PAINT" class="action-pill-btn" onclick="selectPieceAction('PAINT')">🎨 صباغة (Peinture)</button>
+            <button type="button" data-op="REPLACE" class="action-pill-btn active-replace" onclick="selectPieceAction('REPLACE')">⇄ استبدال (Remplacement)</button>
+            <button type="button" data-op="REPLACE_PAINT" class="action-pill-btn" onclick="selectPieceAction('REPLACE_PAINT')">⇄🎨 استبدال + صباغة</button>
+            <button type="button" data-op="REPAIR_PAINT" class="action-pill-btn" onclick="selectPieceAction('REPAIR_PAINT')">🛠️🎨 إصلاح + صباغة</button>
+          </div>
+          <div id="opsMecanique" class="action-choice-pills" style="display:none;">
+            <button type="button" data-op="REPLACE" class="action-pill-btn active-replace" onclick="selectPieceAction('REPLACE')">⇄ استبدال (Remplacement)</button>
+            <button type="button" data-op="REPAIR" class="action-pill-btn" onclick="selectPieceAction('REPAIR')">🛠️ إصلاح (Réparation)</button>
+          </div>
+        </div>
+
+        <div class="form-row-3">
+          <div class="field-group"><label>الكمية</label><input type="number" id="pieceQty" value="1" min="0.1" step="0.1" /></div>
+          <div class="field-group"><label>الوحدة</label><select id="pieceUnit"><option value="U">U</option><option value="H">H</option><option value="FF">FF</option></select></div>
+          <div class="field-group"><label>السعر (DH)</label><input type="number" id="piecePrice" value="0" min="0" step="10" /></div>
+        </div>
+
+        <div style="display:flex;gap:7px;flex-wrap:wrap;">
+          <button type="button" class="btn btn-primary" style="flex:1;" onclick="addPieceItem()">➕ إضافة الجزء</button>
+          <button type="button" class="btn btn-soft-orange" onclick="switchStep('services')">انتهاء ← SERVICES</button>
+        </div>
+
+        <div class="mini-list" id="piecesMiniList"></div>
+      </div>
+
+      <!-- STEP 2: SERVICES -->
+      <div id="panelServices" class="section-box" style="display:none;">
+        <h3 class="section-title"><span>الخدمات واليد العاملة (بالساعة مباشرة)</span><span style="font-size:0.74rem;">خطوة 2 من 2</span></h3>
+        <div id="quickServicesContainer"></div>
+        <details style="margin-top:8px;border:1px solid #e2e8f0;border-radius:8px;padding:8px;background:#fff;">
+          <summary style="font-size:0.78rem;font-weight:800;cursor:pointer;color:var(--navy);">➕ إضافة خدمة إضافية أخرى (اختياري)</summary>
+          <div style="margin-top:8px;">
+            <div class="field-group"><label>الخدمة / Prestation</label><input type="text" id="customServiceName" placeholder="اسم الخدمة الإضافية" /></div>
+            <div class="form-row-3">
+              <div class="field-group"><label>الساعات / الكمية</label><input type="number" id="customServiceQty" value="1" min="0.5" step="0.5" /></div>
+              <div class="field-group"><label>الوحدة</label><select id="customServiceUnit"><option value="H" selected>H</option><option value="FF">FF</option><option value="U">U</option></select></div>
+              <div class="field-group"><label>الثمن (DH)</label><input type="number" id="customServicePrice" value="0" min="0" step="10" /></div>
+            </div>
+            <button type="button" class="btn btn-primary" style="width:100%;" onclick="addCustomService()">➕ إضافة للدوفي</button>
+          </div>
+          <div class="mini-list" id="customServicesMiniList" style="display:none;"></div>
+        </details>
+        <div style="margin-top:9px;"><button type="button" class="btn btn-light" style="width:100%;" onclick="switchStep('pieces')">→ الرجوع إلى الأجزاء</button></div>
+      </div>
+
+      <!-- STEP 3: ACCIDENT PHOTO & GEMINI AI -->
+      <div id="panelAiPhoto" class="section-box" style="display:none;">
+        <h3 class="section-title">
+          <span>📷 تصوير الحادثة (Gemini IA)</span>
+          <button type="button" class="ac-btn" onclick="openShopSettingsModal(false)">🔑 مفتاح AI</button>
+        </h3>
+        <input type="file" id="accidentPhotoInput" accept="image/*" multiple style="display:none;" onchange="onAccidentPhotosSelected(this)" />
+        <div class="ai-dropzone" onclick="document.getElementById('accidentPhotoInput').click()">
+          <div style="font-size:1.4rem;">📸</div>
+          <div style="font-weight:800;font-size:0.83rem;color:var(--navy);">اضغط لإضافة صورة أو عدة صور للحادثة (حتى 6 صور)</div>
+          <div style="font-size:0.71rem;color:var(--muted);">يحلل Gemini جميع الزوايا ويحدد الأضرار والأسعار تلقائياً</div>
+        </div>
+        <div id="aiStatusBanner" class="ai-status-banner"></div>
+        <div id="aiGallery" class="ai-gallery"></div>
+        <div id="aiActionBar" style="display:none;gap:6px;flex-wrap:wrap;margin-bottom:9px;">
+          <button type="button" class="btn btn-purple" style="flex:1;" onclick="runGeminiAnalysis()">✨ تحليل الصور بـ Gemini (<span id="aiPhotoCountBtn">0</span>)</button>
+          <button type="button" class="btn btn-light" onclick="document.getElementById('accidentPhotoInput').click()">➕ صور</button>
+          <button type="button" class="btn-danger-ghost" onclick="clearAllAccidentPhotos()">🗑️ مسح</button>
+        </div>
+        <div id="aiDetectedResultsWrap" style="display:none;">
+          <div style="font-weight:800;font-size:0.82rem;margin-bottom:6px;">الأجزاء المكتشفة (<span id="aiDetectedCount">0</span>):</div>
+          <div id="aiDetectedList"></div>
+          <label class="switch-row" style="margin-top:6px;">
+            <span>تطبيق ساعات اليد العاملة المقترحة</span>
+            <input type="checkbox" id="aiApplyServicesCheck" checked />
+          </label>
+          <button type="button" class="btn btn-primary" style="width:100%;margin-top:4px;" onclick="applyAiResultsToDevis()">➕ اعتماد وإضافة للدوفي</button>
+        </div>
+      </div>
+
+      <div class="section-box">
+        <label class="switch-row"><span>إظهار الكاشي (Cachet & Signature)</span><input type="checkbox" id="showStamp" checked onchange="renderPreview()" /></label>
+        <div class="form-row-2">
+          <div class="field-group"><label>TVA (%)</label><input type="number" id="tvaRate" value="20" min="0" max="100" oninput="renderPreview()" /></div>
+          <div class="field-group"><label>ملاحظة</label><input type="text" id="noteText" value="Sous réserve de démontage pour dégâts non apparents" oninput="renderPreview()" /></div>
+        </div>
+      </div>
+    </aside>
+
+    <!-- COLUMN 2: LIVE DOCUMENT PREVIEW -->
+    <section class="preview-pane">
+      <div id="documentSheet" class="sheet format-a4 tpl-classic"></div>
+    </section>
+
+    <!-- COLUMN 3: SIDE ARCHIVE PANEL -->
+    <aside class="archive-panel">
+      <div class="archive-header">
+        <h3>📋 سجل الدوفيات والفاتورات</h3>
+      </div>
+      <div class="archive-filter-pills">
+        <button type="button" id="fltALL" class="filter-pill active" onclick="setArchiveFilter('ALL')">الكل (<span id="cntAll">0</span>)</button>
+        <button type="button" id="fltDEVIS" class="filter-pill" onclick="setArchiveFilter('DEVIS')">دوفيات (<span id="cntDevis">0</span>)</button>
+        <button type="button" id="fltFACTURE" class="filter-pill" onclick="setArchiveFilter('FACTURE')">فواتير (<span id="cntFacture">0</span>)</button>
+      </div>
+      <input type="text" id="archiveSearchInput" class="archive-search" placeholder="🔍 فلتر بالرقم، الزبون، اللوحة..." oninput="renderArchiveSidebar()" />
+      <div id="archiveList" class="archive-list"></div>
+    </aside>
+  </main>
+
+  <!-- MODAL 1: FIRST-TIME ONBOARDING & SHOP SETTINGS (WHITE-LABEL) -->
+  <div id="shopSettingsModal" class="modal-backdrop">
+    <div class="modal-box">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;border-bottom:1.5px solid #e2e8f0;padding-bottom:8px;">
+        <div>
+          <h3 id="shopModalTitle" style="margin:0;font-size:1.05rem;font-weight:800;color:var(--navy);">🏪 إعداد معلومات محلك (لأول مرة)</h3>
+          <div style="font-size:0.74rem;color:var(--muted);">أدخل معلومات محلك وشعارك مرة واحدة وستُحفظ تلقائياً ولن تضيع عند تحديث التطبيق</div>
+        </div>
+        <button type="button" id="btnCloseShopModal" class="btn btn-light" onclick="closeShopSettingsModal()">✕</button>
+      </div>
+
+      <div class="form-row-2">
+        <div class="field-group"><label>اسم المحل بالفرنسية *</label><input type="text" id="setShopNameFr" placeholder="مثال: GARAGE AUTO EXPERTS" /></div>
+        <div class="field-group"><label>اسم المحل بالعربية</label><input type="text" id="setShopNameAr" placeholder="مثال: مركز إصلاح السيارات" /></div>
+      </div>
+      <div class="field-group"><label>التخصص / النشاط</label><input type="text" id="setShopSub" placeholder="Carrosserie, Peinture & Mécanique • هيكل، صباغة وميكانيك" /></div>
+
+      <div class="form-row-2">
+        <div class="field-group"><label>الهاتف / Tél *</label><input type="text" id="setShopPhone" placeholder="06XXXXXXXX" /></div>
+        <div class="field-group"><label>البريد الإلكتروني / Email</label><input type="text" id="setShopEmail" placeholder="contact@garage.ma" /></div>
+      </div>
+      <div class="field-group"><label>العنوان الكامل / Adresse</label><input type="text" id="setShopAddress" placeholder="الحي، الشارع، المدينة" /></div>
+
+      <div class="form-row-3">
+        <div class="field-group"><label>ICE</label><input type="text" id="setShopIce" placeholder="003087..." /></div>
+        <div class="field-group"><label>IF</label><input type="text" id="setShopIf" placeholder="5247..." /></div>
+        <div class="field-group"><label>RC / CNSS</label><input type="text" id="setShopRc" placeholder="RC / CNSS" /></div>
+      </div>
+
+      <!-- Logo & Stamp Upload -->
+      <div class="form-row-2" style="margin-top:8px;">
+        <div class="field-group">
+          <label>شعار المحل (Logo)</label>
+          <div class="upload-preview-row">
+            <div class="upload-preview-thumb" id="logoThumbPreview">لا يوجد</div>
+            <div style="flex:1;display:flex;flex-direction:column;gap:4px;">
+              <input type="file" id="logoFileInput" accept="image/*" style="display:none;" onchange="handleShopImageUpload(this, 'logo')" />
+              <button type="button" class="btn btn-light" style="padding:4px 8px;font-size:0.74rem;" onclick="document.getElementById('logoFileInput').click()">📷 رفع الشعار</button>
+              <button type="button" class="btn-danger-ghost" onclick="clearShopImage('logo')">حذف</button>
+            </div>
+          </div>
+        </div>
+        <div class="field-group">
+          <label>صورة الكاشي / الختم (اختياري)</label>
+          <div class="upload-preview-row">
+            <div class="upload-preview-thumb" id="stampThumbPreview">تلقائي</div>
+            <div style="flex:1;display:flex;flex-direction:column;gap:4px;">
+              <input type="file" id="stampFileInput" accept="image/*" style="display:none;" onchange="handleShopImageUpload(this, 'stamp')" />
+              <button type="button" class="btn btn-light" style="padding:4px 8px;font-size:0.74rem;" onclick="document.getElementById('stampFileInput').click()">📷 رفع الكاشي</button>
+              <button type="button" class="btn-danger-ghost" onclick="clearShopImage('stamp')">استخدام التلقائي</button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Template Shapes & Colors -->
+      <div class="field-group" style="margin-top:8px;">
+        <label>شكل وتصميم الفاتورة والدوفي (اختر الشكل المفضل لمحلك)</label>
+        <div class="tpl-grid">
+          <div class="tpl-card" data-tpl="classic" onclick="selectTemplateChoice('classic')">🟧 كلاسيكي</div>
+          <div class="tpl-card" data-tpl="modern" onclick="selectTemplateChoice('modern')">🟦 عصري داكن</div>
+          <div class="tpl-card" data-tpl="minimal" onclick="selectTemplateChoice('minimal')">⬜ بسيط اقتصادي</div>
+          <div class="tpl-card" data-tpl="executive" onclick="selectTemplateChoice('executive')">🏛️ تنفيذي</div>
+        </div>
+      </div>
+
+      <div class="field-group">
+        <label>اللون الرئيسي للمحل</label>
+        <div class="color-dots">
+          <span class="color-dot" style="background:#d9480f;" data-color="#d9480f" onclick="selectAccentColor('#d9480f')"></span>
+          <span class="color-dot" style="background:#1d4ed8;" data-color="#1d4ed8" onclick="selectAccentColor('#1d4ed8')"></span>
+          <span class="color-dot" style="background:#0f766e;" data-color="#0f766e" onclick="selectAccentColor('#0f766e')"></span>
+          <span class="color-dot" style="background:#b91c1c;" data-color="#b91c1c" onclick="selectAccentColor('#b91c1c')"></span>
+          <span class="color-dot" style="background:#6d28d9;" data-color="#6d28d9" onclick="selectAccentColor('#6d28d9')"></span>
+          <span class="color-dot" style="background:#1e293b;" data-color="#1e293b" onclick="selectAccentColor('#1e293b')"></span>
+        </div>
+      </div>
+
+      <!-- Gemini API Key + Backup/Restore -->
+      <div class="field-group" style="margin-top:8px;">
+        <label>🔑 مفتاح Gemini API لتحليل صور الحوادث (اختياري)</label>
+        <input type="password" id="setGeminiKey" placeholder="AIzaSy..." />
+      </div>
+
+      <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:12px;padding-top:10px;border-top:1px solid #e2e8f0;">
+        <button type="button" class="btn btn-primary" style="flex:1;justify-content:center;padding:9px;" onclick="saveShopSettings()">💾 حفظ معلومات المحل والبدء</button>
+        <button type="button" class="btn btn-light" onclick="exportAllBackup()">⬇️ نسخة احتياطية</button>
+        <button type="button" class="btn btn-light" onclick="document.getElementById('importBackupInput').click()">⬆️ استعادة نسخة</button>
+        <input type="file" id="importBackupInput" accept="application/json" style="display:none;" onchange="importAllBackup(this)" />
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL 2: CLIENTS DIRECTORY -->
+  <div id="clientsModal" class="modal-backdrop" onclick="if(event.target===this)closeClientsModal()">
+    <div class="modal-box">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">
+        <h3 style="margin:0;font-size:1rem;font-weight:800;">👥 سجل الزبناء (Clients)</h3>
+        <button type="button" class="btn btn-light" onclick="closeClientsModal()">✕ إغلاق</button>
+      </div>
+      <div class="section-box" style="margin-bottom:10px;">
+        <div class="form-row-2">
+          <div class="field-group"><label>اسم الزبون *</label><input type="text" id="newCliName" placeholder="الاسم الكامل أو الشركة" /></div>
+          <div class="field-group"><label>الهاتف</label><input type="text" id="newCliPhone" placeholder="06XXXXXXXX" /></div>
+        </div>
+        <div class="form-row-3">
+          <div class="field-group"><label>الماركة</label><input type="text" id="newCliBrand" placeholder="Ford / Dacia..." /></div>
+          <div class="field-group"><label>الموديل</label><input type="text" id="newCliModel" placeholder="Focus / Logan..." /></div>
+          <div class="field-group"><label>الترقيم</label><input type="text" id="newCliPlate" placeholder="12345-A-1" /></div>
+        </div>
+        <button type="button" class="btn btn-mech" style="width:100%;justify-content:center;" onclick="addClientFromModal()">➕ إضافة زبون للسجل</button>
+      </div>
+      <input type="text" id="clientsSearchInput" class="archive-search" placeholder="🔍 ابحث عن زبون بالاسم أو الهاتف أو اللوحة..." oninput="renderClientsModalList()" />
+      <div id="clientsModalList" style="max-height:280px;overflow-y:auto;"></div>
+    </div>
+  </div>
+
+  <div id="toast" class="toast"></div>
+
+  <script>
+    /* Persistent Version-Safe Storage Keys (Survive Code Updates!) */
+    const KEY_SHOP    = 'AUTODEVIS_SHOP_PROFILE_V1';
+    const KEY_CLIENTS = 'AUTODEVIS_CLIENTS_V1';
+    const KEY_ARCHIVE = 'AUTODEVIS_ARCHIVE_V1';
+
+    const CAR_BRANDS = {"Dacia": ["Logan", "Sandero", "Sandero Stepway", "Duster", "Dokker", "Lodgy", "Jogger", "Spring"], "Renault": ["Clio 3", "Clio 4", "Clio 5", "Megane 3", "Megane 4", "Symbol", "Kangoo", "Captur", "Kadjar", "Austral", "Arkana", "Talisman", "Scenic", "Trafic", "Master", "Express", "Fluence", "Twingo"], "Peugeot": ["206", "207", "208", "301", "307", "308", "407", "408", "508", "2008", "3008", "5008", "Partner", "Rifter", "Expert", "Boxer", "Landtrek"], "Citroën": ["C1", "C3", "C3 Aircross", "C4", "C4 Cactus", "C4 X", "C5", "C5 Aircross", "C-Elysée", "Berlingo", "Jumpy", "Jumper", "Nemo", "DS3", "DS4", "DS5"], "Volkswagen": ["Polo", "Golf 5", "Golf 6", "Golf 7", "Golf 8", "Passat", "Jetta", "Tiguan", "Touareg", "T-Roc", "T-Cross", "Caddy", "Transporter", "Crafter", "Arteon", "Amarok", "Touran"], "Ford": ["Fiesta", "Focus", "Fusion", "Mondeo", "Kuga", "EcoSport", "Puma", "Edge", "Ranger", "Transit", "Tourneo", "C-Max", "S-Max", "Mustang"], "Hyundai": ["i10", "i20", "i30", "Accent", "Elantra", "Sonata", "Tucson", "Santa Fe", "Kona", "Creta", "Bayon", "Staria", "H1", "H100"], "Kia": ["Picanto", "Rio", "Ceed", "Cerato", "K5", "Optima", "Stonic", "Seltos", "Sportage", "Sorento", "Niro", "Carens", "K2500 / K2700"], "Toyota": ["Yaris", "Corolla", "Auris", "Camry", "C-HR", "RAV4", "Land Cruiser", "Prado", "Hilux", "Fortuner", "Avensis", "Aygo", "Proace", "Prius"], "Fiat": ["500", "500X", "Panda", "Punto", "Tipo", "Doblo", "Fiorino", "Ducato", "Qubo", "Linea", "Bravo", "Fullback", "Scudo"], "Mercedes-Benz": ["Classe A", "Classe B", "Classe C", "Classe E", "Classe S", "CLA", "CLS", "GLA", "GLB", "GLC", "GLE", "GLS", "Classe G", "Vito", "Classe V", "Sprinter", "Citan", "190 / W124"], "BMW": ["Série 1", "Série 2", "Série 3", "Série 4", "Série 5", "Série 6", "Série 7", "X1", "X2", "X3", "X4", "X5", "X6", "X7", "Z4", "i3", "i4", "iX"], "Audi": ["A1", "A3", "A4", "A5", "A6", "A7", "A8", "Q2", "Q3", "Q5", "Q7", "Q8", "TT", "e-tron"], "Opel": ["Corsa", "Astra", "Insignia", "Crossland", "Grandland", "Mokka", "Combo", "Vivaro", "Movano", "Zafira", "Meriva"], "Seat": ["Ibiza", "Leon", "Arona", "Ateca", "Tarraco", "Toledo", "Altea"], "Cupra": ["Formentor", "Leon", "Born", "Ateca"], "Skoda": ["Fabia", "Octavia", "Superb", "Kamiq", "Karoq", "Kodiaq", "Scala", "Rapid"], "Nissan": ["Micra", "Sunny", "Sentra", "Juke", "Qashqai", "X-Trail", "Navara", "Patrol", "Note", "NV200", "Pathfinder"], "Honda": ["Jazz", "Civic", "Accord", "HR-V", "CR-V", "City", "ZR-V"], "Suzuki": ["Alto", "Celerio", "Swift", "Baleno", "Dzire", "Vitara", "Grand Vitara", "Jimny", "S-Cross", "Ignis", "Ertiga"], "Mitsubishi": ["Mirage", "Attrage", "Lancer", "ASX", "Eclipse Cross", "Outlander", "Pajero", "L200", "Canter"], "Mazda": ["Mazda 2", "Mazda 3", "Mazda 6", "CX-3", "CX-30", "CX-5", "CX-60", "BT-50"], "Land Rover / Range Rover": ["Range Rover Evoque", "Range Rover Velar", "Range Rover Sport", "Range Rover Vogue", "Discovery", "Discovery Sport", "Defender", "Freelander"], "Jeep": ["Renegade", "Compass", "Cherokee", "Grand Cherokee", "Wrangler", "Gladiator", "Avenger"], "Volvo": ["V40", "S60", "S90", "V60", "XC40", "XC60", "XC90"], "Porsche": ["Macan", "Cayenne", "Panamera", "911", "Taycan", "Boxster / Cayman"], "Alfa Romeo": ["Giulietta", "Giulia", "Stelvio", "Tonale", "MiTo", "159"], "Mini": ["Cooper 3 portes", "Cooper 5 portes", "Countryman", "Clubman", "Cabrio"], "DS Automobiles": ["DS 3", "DS 4", "DS 7", "DS 9"], "Chevrolet": ["Spark", "Aveo", "Cruze", "Captiva", "Trax", "Optra", "Camaro"], "MG": ["MG 3", "MG 4", "MG 5", "ZS", "HS", "RX5", "RX8", "GT"], "Chery": ["Tiggo 2 Pro", "Tiggo 4 Pro", "Tiggo 7 Pro", "Tiggo 8 Pro", "Arrizo 5", "Arrizo 6"], "BYD": ["Atto 3", "Han", "Tang", "Seal", "Dolphin", "Song Plus"], "Geely": ["Coolray", "Geometry C", "Tugella", "Emgrand", "Starray"], "DFSK / Glory": ["Glory 500", "Glory 580", "Glory ix5", "K01S", "C31 / C32"], "Haval / GWM": ["Jolion", "H6", "Poer", "Wingle"], "Changan": ["Alsvin", "CS35 Plus", "CS55 Plus", "UNI-T", "UNI-K", "Hunter"], "Isuzu": ["D-Max", "MU-X", "NPR / NQR"], "Iveco": ["Daily", "Eurocargo"], "SsangYong / KGM": ["Tivoli", "Korando", "Rexton", "Musso", "Actyon"], "Mahindra": ["Scorpio", "XUV500", "KUV100", "Pik-Up"], "Subaru": ["Impreza", "XV / Crosstrek", "Forester", "Outback"], "Lexus": ["IS", "ES", "UX", "NX", "RX", "LX"], "Jaguar": ["XE", "XF", "E-Pace", "F-Pace", "F-Type"], "Tesla": ["Model 3", "Model Y", "Model S", "Model X"], "Dodge / RAM": ["Charger", "Challenger", "Durango", "RAM 1500"], "Smart": ["ForTwo", "ForFour", "#1"], "Lancia": ["Ypsilon", "Delta"], "Saab": ["9-3", "9-5"], "Infiniti": ["Q30", "Q50", "QX50", "QX70"], "Maserati": ["Ghibli", "Levante", "Quattroporte", "Grecale"], "Autre / أخرى": []};
+    const PARTS_CATALOG = {"carrosserie_exterieure": [{"fr": "Pare-choc avant", "ar": "الصدام الأمامي"}, {"fr": "Pare-choc arrière", "ar": "الصدام الخلفي"}, {"fr": "Absorbeur de choc avant / arrière", "ar": "ممتص الصدمات الأمامي / الخلفي"}, {"fr": "Support / Glissière pare-choc", "ar": "حامل ومثبت الصدام"}, {"fr": "Jupe avant / Spoiler", "ar": "الشفة الأمامية"}, {"fr": "Jupe arrière / Diffuseur", "ar": "الشفة الخلفية / الديفيوزر"}, {"fr": "Calandre avant", "ar": "الشبكة الأمامية"}, {"fr": "Grille de pare-choc (centrale / latérale)", "ar": "شبكة الصدام (الوسطى / الجانبية)"}, {"fr": "Emblème / Logo constructeur", "ar": "شعار السيارة"}, {"fr": "Capot moteur", "ar": "غطاء المحرك (الكابو)"}, {"fr": "Charnières de capot", "ar": "مفصلات غطاء المحرك"}, {"fr": "Serrure / Loquet de capot", "ar": "قفل غطاء المحرك"}, {"fr": "Vérins de capot", "ar": "مساعدات غطاء المحرك"}, {"fr": "Malle arrière / Hayon", "ar": "صندوق الأمتعة الخلفي"}, {"fr": "Vérins de coffre / Hayon", "ar": "مساعدات الصندوق الخلفي"}, {"fr": "Serrure de coffre", "ar": "قفل الصندوق الخلفي"}, {"fr": "Becquet / Aileron arrière", "ar": "الجناح الخلفي (سبويلر)"}, {"fr": "Aile avant gauche", "ar": "الجناح الأمامي الأيسر"}, {"fr": "Aile avant droite", "ar": "الجناح الأمامي الأيمن"}, {"fr": "Aile arrière gauche", "ar": "الجناح الخلفي الأيسر"}, {"fr": "Aile arrière droite", "ar": "الجناح الخلفي الأيمن"}, {"fr": "Élargisseur d'aile", "ar": "توسيع الرفرف (فيبر)"}, {"fr": "Porte avant gauche", "ar": "الباب الأمامي الأيسر"}, {"fr": "Porte avant droite", "ar": "الباب الأمامي الأيمن"}, {"fr": "Porte arrière gauche", "ar": "الباب الخلفي الأيسر"}, {"fr": "Porte arrière droite", "ar": "الباب الخلفي الأيمن"}, {"fr": "Porte coulissante latérale", "ar": "الباب الجانبي المنزلق"}, {"fr": "Charnière / Tirant de porte", "ar": "مفصلة ومحدد فتح الباب"}, {"fr": "Poignée de porte extérieure", "ar": "مقبض الباب الخارجي"}, {"fr": "Serrure / Barillet de porte", "ar": "قفل الباب الخارجي"}, {"fr": "Joint de porte / Coffre", "ar": "جوان / مطاط الباب أو الصندوق"}, {"fr": "Bas de caisse gauche", "ar": "العتبة الجانبية اليسرى"}, {"fr": "Bas de caisse droit", "ar": "العتبة الجانبية اليمنى"}, {"fr": "Montant de pare-brise (A) / Pied milieu (B)", "ar": "العمود الجانبي للهيكل"}, {"fr": "Pavillon / Toit", "ar": "سقف السيارة"}, {"fr": "Toit ouvrant / Panoramique", "ar": "فتحة السقف / البانوراما"}, {"fr": "Barres de toit", "ar": "قضبان السقف"}, {"fr": "Face avant / Masque avant", "ar": "الواجهة الأمامية الحاملة"}, {"fr": "Traverse avant (supérieure / inférieure)", "ar": "العارضة الأمامية (العلوية / السفلية)"}, {"fr": "Traverse arrière", "ar": "العارضة الخلفية"}, {"fr": "Longeron avant / arrière", "ar": "الشاصيه / اللونجيرون"}, {"fr": "Plancher de coffre / Jupe tôle", "ar": "أرضية الصندوق الخلفي"}, {"fr": "Rétroviseur extérieur gauche (complet)", "ar": "المرآة الجانبية اليسرى كاملة"}, {"fr": "Rétroviseur extérieur droit (complet)", "ar": "المرآة الجانبية اليمنى كاملة"}, {"fr": "Coque de rétroviseur", "ar": "غطاء المرآة الجانبية"}, {"fr": "Glace / Miroir de rétroviseur", "ar": "زجاج المرآة الجانبية"}, {"fr": "Clignotant de rétroviseur", "ar": "إشارة المرآة الجانبية"}, {"fr": "Pare-brise avant", "ar": "الزجاج الأمامي"}, {"fr": "Lunette arrière", "ar": "الزجاج الخلفي"}, {"fr": "Vitre latérale / Custode", "ar": "الزجاج الجانبي / الثابت"}, {"fr": "Phare avant gauche (Halogène / LED / Xénon)", "ar": "المصباح الأمامي الأيسر"}, {"fr": "Phare avant droit (Halogène / LED / Xénon)", "ar": "المصباح الأمامي الأيمن"}, {"fr": "Feu arrière gauche", "ar": "المصباح الخلفي الأيسر"}, {"fr": "Feu arrière droit", "ar": "المصباح الخلفي الأيمن"}, {"fr": "Feu antibrouillard avant / arrière", "ar": "مصباح الضباب"}, {"fr": "Feu de jour (DRL)", "ar": "أضواء النهار LED"}, {"fr": "3ème Feu stop central", "ar": "مصباح الفرامل العلوي"}, {"fr": "Catadioptre arrière", "ar": "العاكس الخلفي"}, {"fr": "Pare-boue / Passage de roue", "ar": "بطانة الرفرف الداخلية"}, {"fr": "Cache sous moteur (Sabot)", "ar": "غطاء حماية أسفل المحرك"}, {"fr": "Baguette / Moulure carrosserie", "ar": "زوائد وحواف الهيكل"}, {"fr": "Trappe à carburant", "ar": "غطاء خزان الوقود"}, {"fr": "Radars de recul / Capteur PDC", "ar": "حساسات الركن الخلفية / الأمامية"}, {"fr": "Caméra de recul / 360", "ar": "كاميرا الرجوع للخلف"}, {"fr": "Bras et balais d'essuie-glace", "ar": "أذرع وماسحات الزجاج"}, {"fr": "Jante aluminium / Tôle", "ar": "جنط العجلة (ألمنيوم / حديد)"}, {"fr": "Enjoliveur de roue", "ar": "غطاء العجلة (طاسة)"}, {"fr": "Plaque d'immatriculation", "ar": "لوحة الترقيم"}], "carrosserie_interieure": [{"fr": "Tableau de bord (Planche de bord)", "ar": "لوحة القيادة"}, {"fr": "Console centrale", "ar": "الكونسول الوسطي"}, {"fr": "Boîte à gants", "ar": "درج القفازات"}, {"fr": "Volant", "ar": "المقود"}, {"fr": "Contacteur tournant (Spirale airbag)", "ar": "شريط الإيرباج / الكونتاكتور"}, {"fr": "Pommeau et soufflet de vitesse", "ar": "مقبض وغطاء ناقل الحركة"}, {"fr": "Levier de frein à main", "ar": "ذراع فرملة اليد"}, {"fr": "Siège avant conducteur", "ar": "مقعد السائق"}, {"fr": "Siège avant passager", "ar": "مقعد الراكب"}, {"fr": "Banquette arrière", "ar": "المقعد الخلفي"}, {"fr": "Sellerie / Housse de siège", "ar": "تنجيد وكسوة المقاعد"}, {"fr": "Panneau / Garniture de porte", "ar": "بطانة الباب الداخلية"}, {"fr": "Poignée de porte intérieure", "ar": "مقبض الباب الداخلي"}, {"fr": "Ciel de toit (Garniture pavillon)", "ar": "بطانة السقف الداخلية"}, {"fr": "Moquette de sol", "ar": "أرضية المقصورة"}, {"fr": "Tapis de sol", "ar": "دواسات الأرضية"}, {"fr": "Plage arrière / Cache-bagages", "ar": "غطاء الصندوق الداخلي"}, {"fr": "Garniture de coffre", "ar": "بطانة الصندوق الخلفي"}, {"fr": "Pare-soleil", "ar": "واقي الشمس"}, {"fr": "Rétroviseur intérieur", "ar": "المرآة الداخلية"}, {"fr": "Ceinture de sécurité (avant / arrière)", "ar": "حزام الأمان"}, {"fr": "Prétensionneur de ceinture", "ar": "شداد حزام الأمان"}, {"fr": "Airbag conducteur / passager", "ar": "الوسادة الهوائية (إيرباج)"}, {"fr": "Airbag rideau / latéral", "ar": "إيرباج جانبي / ستائري"}, {"fr": "Calculateur Airbag", "ar": "كمبيوتر الإيرباج"}, {"fr": "Compteur / Combiné d'instruments", "ar": "لوحة العدادات"}, {"fr": "Écran multimédia / Autoradio", "ar": "شاشة الوسائط والمسجل"}, {"fr": "Commande de climatisation", "ar": "لوحة تحكم المكيف"}, {"fr": "Bouche / Grille d'aération", "ar": "فتحة التهوية"}, {"fr": "Mécanisme lève-vitre électrique", "ar": "ميكانيزم رفع الزجاج"}, {"fr": "Platine commande vitres", "ar": "أزرار التحكم بالزجاج"}, {"fr": "Comodo clignotant / Essuie-glace", "ar": "ذراع الإشارات والماسحات"}, {"fr": "Neiman / Contacteur de démarrage", "ar": "كونتاكت التشغيل (النيمان)"}, {"fr": "Plafonnier / Éclairage intérieur", "ar": "إضاءة السقف الداخلية"}, {"fr": "Accoudoir central", "ar": "مسند الذراع الوسطي"}, {"fr": "Pédalier (Frein / Accélérateur / Embrayage)", "ar": "الدواسات"}], "mecanique": [{"fr": "Moteur complet", "ar": "المحرك كامل"}, {"fr": "Culasse", "ar": "رأس المحرك"}, {"fr": "Joint de culasse", "ar": "جوان رأس المحرك"}, {"fr": "Cache culbuteurs / Joint", "ar": "غطاء الصمامات والجوان"}, {"fr": "Carter d'huile moteur", "ar": "كارتير زيت المحرك"}, {"fr": "Pompe à huile", "ar": "مضخة الزيت"}, {"fr": "Kit distribution (Courroie / Chaîne)", "ar": "طقم التوزيع (لاشين / الكوروا)"}, {"fr": "Courroie d'accessoires + Galets", "ar": "سير الملحقات والبكرات"}, {"fr": "Poulie Damper / Vilebrequin", "ar": "بكرة الكرنك (دامبر)"}, {"fr": "Support moteur / Silentbloc", "ar": "كرسي المحرك"}, {"fr": "Pompe à eau", "ar": "مضخة الماء"}, {"fr": "Radiateur de refroidissement", "ar": "ردياتير التبريد"}, {"fr": "Vase d'expansion", "ar": "قربة ماء التبريد"}, {"fr": "Thermostat / Boîtier d'eau", "ar": "منظم الحرارة (التيرموستات)"}, {"fr": "Ventilateur moteur (Motoventilateur)", "ar": "مروحة تبريد المحرك"}, {"fr": "Durite de refroidissement", "ar": "خرطوم ماء التبريد"}, {"fr": "Liquide de refroidissement", "ar": "سائل التبريد"}, {"fr": "Filtre à huile", "ar": "فلتر الزيت"}, {"fr": "Filtre à air", "ar": "فلتر الهواء"}, {"fr": "Filtre à carburant / Gasoil", "ar": "فلتر الوقود / المازوت"}, {"fr": "Filtre d'habitacle / Pollen", "ar": "فلتر المكيف الداخلي"}, {"fr": "Huile moteur (5W30 / 5W40 / 10W40)", "ar": "زيت المحرك"}, {"fr": "Turbo / Turbocompresseur", "ar": "التوربو"}, {"fr": "Échangeur air / Intercooler", "ar": "مبرد التوربو (إنتركولر)"}, {"fr": "Durite de turbo", "ar": "خرطوم التوربو"}, {"fr": "Vanne EGR", "ar": "صمام EGR"}, {"fr": "Débitmètre d'air", "ar": "حساس الهواء (ديبيمتر)"}, {"fr": "Boîtier papillon", "ar": "بوابة الهواء (بابيون)"}, {"fr": "Injecteurs", "ar": "البخاخات / الحاقنات"}, {"fr": "Pompe haute pression (HP)", "ar": "مضخة الوقود عالية الضغط"}, {"fr": "Pompe de gavage / Carburant", "ar": "مضخة الوقود بالخزان"}, {"fr": "Bougies d'allumage / Préchauffage", "ar": "شمعات الإشعال / التسخين"}, {"fr": "Bobine d'allumage", "ar": "ملف الإشعال (بوبينة)"}, {"fr": "Alternateur", "ar": "الدينامو"}, {"fr": "Démarreur", "ar": "المارش / الديمارور"}, {"fr": "Batterie", "ar": "البطارية"}, {"fr": "Capteur PMH / Arbre à cames", "ar": "حساس الكرنك / الكامات"}, {"fr": "Capteur ABS / Vitesse roue", "ar": "حساس ABS"}, {"fr": "Sonde Lambda", "ar": "حساس الأكسجين (لامدا)"}, {"fr": "Calculateur moteur (ECU) / BSI", "ar": "كمبيوتر المحرك / BSI"}, {"fr": "Faisceau électrique moteur", "ar": "ضفيرة الكهرباء"}, {"fr": "Boîte de vitesses (Manuelle / Auto)", "ar": "علبة السرعة / الجيربوكس"}, {"fr": "Huile de boîte de vitesses", "ar": "زيت علبة السرعة"}, {"fr": "Kit d'embrayage complet", "ar": "طقم الدبرياج كامل"}, {"fr": "Volant moteur (Bi-masse)", "ar": "الفولان موتور"}, {"fr": "Émetteur / Récepteur d'embrayage", "ar": "ماستر الدبرياج العلوي / السفلي"}, {"fr": "Cardan / Transmission gauche / droit", "ar": "العكس (كاردان) أيسر / أيمن"}, {"fr": "Soufflet de cardan", "ar": "جلدة الكاردان"}, {"fr": "Amortisseurs avant (paire)", "ar": "المساعدات الأمامية"}, {"fr": "Amortisseurs arrière (paire)", "ar": "المساعدات الخلفية"}, {"fr": "Coupelles d'amortisseur", "ar": "بطاحات المساعدات"}, {"fr": "Ressorts de suspension", "ar": "يايات التعليق"}, {"fr": "Bras de suspension / Triangle", "ar": "مقص التعليق (تريونغل)"}, {"fr": "Rotule de suspension", "ar": "جوزة التعليق"}, {"fr": "Rotule de direction / Axiale", "ar": "جوزة التوجيه"}, {"fr": "Biellette de barre stabilisatrice", "ar": "ذراع عمود التوازن"}, {"fr": "Roulement / Moyeu de roue", "ar": "رمان بلي / محور العجلة"}, {"fr": "Fusée / Pivot de roue", "ar": "فوزي / حامل العجلة"}, {"fr": "Berceau moteur", "ar": "قنطرة المحرك (بيرسو)"}, {"fr": "Train arrière / Essieu", "ar": "الدنجل / المحور الخلفي"}, {"fr": "Crémaillère de direction", "ar": "علبة التوجيه (كريمايير)"}, {"fr": "Pompe de direction assistée", "ar": "مضخة الباور ستيرنج"}, {"fr": "Disques de frein avant / arrière", "ar": "أقراص الفرامل"}, {"fr": "Plaquettes de frein avant / arrière", "ar": "فحمات / تيل الفرامل"}, {"fr": "Mâchoires / Tambours de frein", "ar": "أحذية وطنبور الفرامل الخلفي"}, {"fr": "Étrier de frein", "ar": "كاليبر الفرامل"}, {"fr": "Flexible / Durite de frein", "ar": "خرطوم الفرامل"}, {"fr": "Maître-cylindre / Mastervac", "ar": "ماستر الفرامل / السيرفو"}, {"fr": "Bloc ABS", "ar": "وحدة ABS"}, {"fr": "Câble de frein à main", "ar": "كابل فرملة اليد"}, {"fr": "Ligne d'échappement / Silencieux", "ar": "نظام العادم / الشكمان"}, {"fr": "Catalyseur / Filtre à particules (FAP)", "ar": "البيئة / فلتر الفاب"}, {"fr": "Compresseur de climatisation", "ar": "كمبروسر المكيف"}, {"fr": "Condenseur de climatisation", "ar": "ردياتير المكيف"}, {"fr": "Recharge Gaz Climatisation", "ar": "شحن غاز المكيف"}, {"fr": "Pulseur d'air / Résistance chauffage", "ar": "مروحة المكيف الداخلية"}, {"fr": "Radiateur de chauffage", "ar": "ردياتير التدفئة"}, {"fr": "Moteur essuie-glace / Pompe lave-glace", "ar": "محرك الماسحات / مضخة ماء الزجاج"}, {"fr": "Pneus (Pneumatiques)", "ar": "الإطارات / العجلات"}]};
+    const DEFAULT_SERVICES = [{"key": "ingredients", "name": "Ingrédients de peinture", "detail": "مواد الصباغة", "unit": "FF", "defaultQty": 1, "defaultPrice": 850, "isHourly": false}, {"key": "mo_peinture", "name": "Main d’œuvre peinture", "detail": "يد عاملة صباغة", "unit": "H", "defaultQty": 0, "defaultPrice": 160, "isHourly": true}, {"key": "mo_tolier", "name": "Main d’œuvre TOLIER (démontage et montage)", "detail": "يد عاملة حدادة (فك وتركيب)", "unit": "H", "defaultQty": 0, "defaultPrice": 180, "isHourly": true}, {"key": "mo_mecanic", "name": "Main d’œuvre mecanic", "detail": "يد عاملة ميكانيك", "unit": "H", "defaultQty": 0, "defaultPrice": 150, "isHourly": true}, {"key": "mo_tecnisian", "name": "Main d’œuvre tecnisian", "detail": "يد عاملة تقني / كهرباء", "unit": "H", "defaultQty": 0, "defaultPrice": 150, "isHourly": true}];
+
+    const I18N = {
+      fr_ar: {
+        dir: 'rtl', devis: 'تقدير / DEVIS', facture: 'فاتورة / FACTURE', docNo: 'رقم / N°', date: 'التاريخ / Date',
+        client: 'الزبون / Client', phone: 'الهاتف / Tél', brand: 'الماركة / Marque', model: 'الموديل / Modèle', plate: 'الترقيم / Immat',
+        carTitle: 'الكاروسري (خارجية وداخلية) / CARROSSERIE', mecTitle: 'الميكانيك والكهرباء / MÉCANIQUE', srvTitle: 'الخدمات واليد العاملة / SERVICES & MAIN D’ŒUVRE',
+        desc: 'الوصف / Description', action: 'النوع / Type', detailCol: 'التفاصيل / Détails', qty: 'الكمية', unit: 'الوحدة', price: 'السعر', total: 'المجموع',
+        subCar: 'مجموع الكاروسري / Sous-total Carrosserie', subMec: 'مجموع الميكانيك / Sous-total Mécanique', subSrv: 'مجموع الخدمات / Sous-total Services',
+        totalHT: 'المجموع الصافي / Total HT', tva: 'الضريبة / TVA', totalTTC: 'المجموع الإجمالي / Total TTC'
+      },
+      ar: {
+        dir: 'rtl', devis: 'تقدير (DEVIS)', facture: 'فاتورة (FACTURE)', docNo: 'الرقم', date: 'التاريخ',
+        client: 'الزبون', phone: 'الهاتف', brand: 'الماركة', model: 'الموديل', plate: 'رقم اللوحة',
+        carTitle: 'قسم الكاروسري (خارجية وداخلية)', mecTitle: 'قسم الميكانيك والكهرباء', srvTitle: 'قسم الخدمات واليد العاملة',
+        desc: 'الوصف', action: 'العملية', detailCol: 'التفاصيل', qty: 'الكمية', unit: 'الوحدة', price: 'الثمن', total: 'المجموع',
+        subCar: 'مجموع الكاروسري', subMec: 'مجموع الميكانيك', subSrv: 'مجموع الخدمات',
+        totalHT: 'المجموع الصافي (HT)', tva: 'الضريبة (TVA)', totalTTC: 'المجموع الإجمالي (TTC)'
+      },
+      fr: {
+        dir: 'ltr', devis: 'DEVIS', facture: 'FACTURE', docNo: 'N°', date: 'Date',
+        client: 'Client', phone: 'Tél', brand: 'Marque', model: 'Modèle', plate: 'Immatriculation',
+        carTitle: 'CARROSSERIE (EXTÉRIEUR & INTÉRIEUR)', mecTitle: 'MÉCANIQUE & ÉLECTRICITÉ', srvTitle: 'SERVICES & MAIN D’ŒUVRE',
+        desc: 'Description', action: 'Type', detailCol: 'Détails', qty: 'Qté', unit: 'Unité', price: 'Prix', total: 'Total',
+        subCar: 'Sous-total Carrosserie', subMec: 'Sous-total Mécanique', subSrv: 'Sous-total Services',
+        totalHT: 'Total HT', tva: 'TVA', totalTTC: 'Total TTC'
+      }
+    };
+
+    let shopProfile = {
+      configured: false,
+      nameFr: 'CENTRE DE RÉPARATION AUTOMOBILE',
+      nameAr: 'مركز إصلاح السيارات',
+      sub: 'Carrosserie, Peinture & Mécanique • هيكل، صباغة وميكانيك',
+      phone: '', email: '', address: '', ice: '', ifNum: '', rc: '',
+      logoData: '', stampData: '',
+      template: 'classic',
+      accentColor: '#d9480f',
+      geminiKey: ''
+    };
+
+    let state = {
+      id: 'dev-' + Date.now(), convertedTo: '',
+      partSection: 'CARROSSERIE', pieceAction: 'REPLACE',
+      pieces: [], presetServices: [], customServices: [],
+      archive: [], clients: [], archiveFilter: 'ALL'
+    };
+
+    let tempShopImages = { logo: '', stamp: '' };
+    let tempTemplate = 'classic';
+    let tempColor = '#d9480f';
+
+    function showToast(msg) {
+      const el = document.getElementById('toast');
+      el.textContent = msg; el.classList.add('show');
+      clearTimeout(window._t); window._t = setTimeout(() => el.classList.remove('show'), 2800);
+    }
+
+    function escapeHtml(s) {
+      return String(s || '').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+    }
+
+    function formatMoney(n) {
+      return Number(n || 0).toLocaleString('fr-FR', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + ' DH';
+    }
+
+    /* ================= SHOP PROFILE & ONBOARDING ================= */
+    function loadShopProfile() {
+      try {
+        const raw = localStorage.getItem(KEY_SHOP);
+        if (raw) {
+          shopProfile = { ...shopProfile, ...JSON.parse(raw) };
+        }
+      } catch (e) {}
+      applyShopTheme();
+    }
+
+    function applyShopTheme() {
+      const c = shopProfile.accentColor || '#d9480f';
+      document.documentElement.style.setProperty('--primary', c);
+      document.documentElement.style.setProperty('--primary-dark', c);
+      document.getElementById('topbarShopName').textContent = shopProfile.nameFr || 'AutoDevis Pro';
+    }
+
+    function openShopSettingsModal(isFirstTime) {
+      document.getElementById('shopModalTitle').textContent = isFirstTime
+        ? '🏪 مرحباً بك! أدخل معلومات محلك (لأول مرة)'
+        : '🏪 إعدادات المحل، الشعار، والشكل';
+      document.getElementById('btnCloseShopModal').style.display = isFirstTime ? 'none' : 'inline-flex';
+
+      document.getElementById('setShopNameFr').value = shopProfile.configured ? (shopProfile.nameFr || '') : '';
+      document.getElementById('setShopNameAr').value = shopProfile.configured ? (shopProfile.nameAr || '') : '';
+      document.getElementById('setShopSub').value = shopProfile.sub || '';
+      document.getElementById('setShopPhone').value = shopProfile.phone || '';
+      document.getElementById('setShopEmail').value = shopProfile.email || '';
+      document.getElementById('setShopAddress').value = shopProfile.address || '';
+      document.getElementById('setShopIce').value = shopProfile.ice || '';
+      document.getElementById('setShopIf').value = shopProfile.ifNum || '';
+      document.getElementById('setShopRc').value = shopProfile.rc || '';
+      document.getElementById('setGeminiKey').value = shopProfile.geminiKey || '';
+
+      tempShopImages.logo = shopProfile.logoData || '';
+      tempShopImages.stamp = shopProfile.stampData || '';
+      renderShopImageThumbs();
+      selectTemplateChoice(shopProfile.template || 'classic');
+      selectAccentColor(shopProfile.accentColor || '#d9480f');
+
+      document.getElementById('shopSettingsModal').classList.add('open');
+    }
+
+    function closeShopSettingsModal() {
+      document.getElementById('shopSettingsModal').classList.remove('open');
+    }
+
+    function selectTemplateChoice(tpl) {
+      tempTemplate = tpl;
+      document.querySelectorAll('.tpl-card').forEach(el => el.classList.toggle('active', el.dataset.tpl === tpl));
+    }
+
+    function selectAccentColor(hex) {
+      tempColor = hex;
+      document.querySelectorAll('.color-dot').forEach(el => el.classList.toggle('active', el.dataset.color === hex));
+    }
+
+    function handleShopImageUpload(input, type) {
+      const file = input.files && input.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = function(e) {
+        const img = new Image();
+        img.onload = function() {
+          const maxDim = 420;
+          let w = img.width, h = img.height;
+          if (w > maxDim || h > maxDim) {
+            if (w > h) { h = Math.round(h * maxDim / w); w = maxDim; }
+            else { w = Math.round(w * maxDim / h); h = maxDim; }
+          }
+          const canvas = document.createElement('canvas');
+          canvas.width = w; canvas.height = h;
+          canvas.getContext('2d').drawImage(img, 0, 0, w, h);
+          tempShopImages[type] = canvas.toDataURL('image/png');
+          renderShopImageThumbs();
+        };
+        img.src = e.target.result;
+      };
+      reader.readAsDataURL(file);
+      input.value = '';
+    }
+
+    function clearShopImage(type) {
+      tempShopImages[type] = '';
+      renderShopImageThumbs();
+    }
+
+    function renderShopImageThumbs() {
+      document.getElementById('logoThumbPreview').innerHTML = tempShopImages.logo
+        ? `<img src="${tempShopImages.logo}" />` : 'لا يوجد';
+      document.getElementById('stampThumbPreview').innerHTML = tempShopImages.stamp
+        ? `<img src="${tempShopImages.stamp}" />` : 'تلقائي';
+    }
+
+    function saveShopSettings() {
+      const nameFr = document.getElementById('setShopNameFr').value.trim();
+      if (!nameFr) { showToast('يرجى إدخال اسم المحل بالفرنسية'); return; }
+
+      shopProfile = {
+        configured: true,
+        nameFr: nameFr,
+        nameAr: document.getElementById('setShopNameAr').value.trim(),
+        sub: document.getElementById('setShopSub').value.trim(),
+        phone: document.getElementById('setShopPhone').value.trim(),
+        email: document.getElementById('setShopEmail').value.trim(),
+        address: document.getElementById('setShopAddress').value.trim(),
+        ice: document.getElementById('setShopIce').value.trim(),
+        ifNum: document.getElementById('setShopIf').value.trim(),
+        rc: document.getElementById('setShopRc').value.trim(),
+        logoData: tempShopImages.logo,
+        stampData: tempShopImages.stamp,
+        template: tempTemplate,
+        accentColor: tempColor,
+        geminiKey: document.getElementById('setGeminiKey').value.trim()
+      };
+
+      localStorage.setItem(KEY_SHOP, JSON.stringify(shopProfile));
+      applyShopTheme();
+      closeShopSettingsModal();
+      renderPreview();
+      showToast('تم حفظ إعدادات المحل والشكل بنجاح!');
+    }
+
+    /* Backup & Restore (Update-safe portability) */
+    function exportAllBackup() {
+      const backup = {
+        version: 'AutoDevisPro-1.0',
+        exportedAt: new Date().toISOString(),
+        shopProfile: shopProfile,
+        clients: state.clients,
+        archive: state.archive
+      };
+      const blob = new Blob([JSON.stringify(backup, null, 2)], { type: 'application/json' });
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = 'AutoDevis-Backup-' + new Date().toISOString().slice(0,10) + '.json';
+      a.click();
+      showToast('تم تحميل النسخة الاحتياطية بنجاح');
+    }
+
+    function importAllBackup(input) {
+      const file = input.files && input.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = function(e) {
+        try {
+          const data = JSON.parse(e.target.result);
+          if (data.shopProfile) {
+            shopProfile = { ...shopProfile, ...data.shopProfile, configured: true };
+            localStorage.setItem(KEY_SHOP, JSON.stringify(shopProfile));
+          }
+          if (Array.isArray(data.clients)) {
+            state.clients = data.clients;
+            localStorage.setItem(KEY_CLIENTS, JSON.stringify(state.clients));
+          }
+          if (Array.isArray(data.archive)) {
+            state.archive = data.archive;
+            localStorage.setItem(KEY_ARCHIVE, JSON.stringify(state.archive));
+          }
+          applyShopTheme();
+          renderQuickClientsDropdown();
+          renderArchiveSidebar();
+          renderPreview();
+          closeShopSettingsModal();
+          showToast('تمت استعادة جميع البيانات بنجاح!');
+        } catch (err) {
+          showToast('ملف النسخة الاحتياطية غير صالح');
+        }
+      };
+      reader.readAsText(file);
+      input.value = '';
+    }
+
+    /* ================= CLIENTS DIRECTORY ================= */
+    function loadClients() {
+      try { return JSON.parse(localStorage.getItem(KEY_CLIENTS) || '[]'); } catch (e) { return []; }
+    }
+
+    function persistClients() {
+      localStorage.setItem(KEY_CLIENTS, JSON.stringify(state.clients));
+      renderQuickClientsDropdown();
+      renderClientsModalList();
+    }
+
+    function renderQuickClientsDropdown() {
+      document.getElementById('topClientsCount').textContent = String(state.clients.length);
+      const sel = document.getElementById('quickClientSelect');
+      sel.innerHTML = '<option value="">— زبون جديد / كتابة يدوية —</option>' +
+        state.clients.map(c => `<option value="${escapeHtml(c.id)}">${escapeHtml(c.name)} ${c.plate ? '(' + escapeHtml(c.plate) + ')' : ''}</option>`).join('');
+    }
+
+    function onQuickClientSelect() {
+      const cid = document.getElementById('quickClientSelect').value;
+      if (!cid) return;
+      const c = state.clients.find(x => x.id === cid);
+      if (!c) return;
+      document.getElementById('clientName').value = c.name || '';
+      document.getElementById('clientPhone').value = c.phone || '';
+      document.getElementById('plate').value = c.plate || '';
+      if (c.brand) {
+        const brandSel = document.getElementById('brandSelect');
+        if (CAR_BRANDS[c.brand]) { brandSel.value = c.brand; onBrandChange(c.model); }
+        else { brandSel.value = 'Autre / أخرى'; onBrandChange(); document.getElementById('brandCustom').value = c.brand; document.getElementById('modelCustom').value = c.model || ''; }
+      }
+      renderPreview();
+      showToast('تم ملء بيانات الزبون: ' + c.name);
+    }
+
+    function saveCurrentClientToDirectory() {
+      const name = document.getElementById('clientName').value.trim();
+      if (!name) { showToast('أدخل اسم الزبون أولاً'); return; }
+      const phone = document.getElementById('clientPhone').value.trim();
+      const plate = document.getElementById('plate').value.trim();
+      const brand = getSelectedBrand();
+      const model = getSelectedModel();
+      const existing = state.clients.find(c => c.name.toLowerCase() === name.toLowerCase() && c.plate === plate);
+      if (existing) {
+        existing.phone = phone; existing.brand = brand; existing.model = model;
+      } else {
+        state.clients.unshift({ id: 'cli-' + Date.now(), name, phone, brand, model, plate });
+      }
+      persistClients();
+      showToast('تم حفظ الزبون في السجل');
+    }
+
+    function openClientsModal() {
+      renderClientsModalList();
+      document.getElementById('clientsModal').classList.add('open');
+    }
+    function closeClientsModal() { document.getElementById('clientsModal').classList.remove('open'); }
+
+    function addClientFromModal() {
+      const name = document.getElementById('newCliName').value.trim();
+      if (!name) { showToast('يرجى إدخال اسم الزبون'); return; }
+      state.clients.unshift({
+        id: 'cli-' + Date.now(),
+        name,
+        phone: document.getElementById('newCliPhone').value.trim(),
+        brand: document.getElementById('newCliBrand').value.trim(),
+        model: document.getElementById('newCliModel').value.trim(),
+        plate: document.getElementById('newCliPlate').value.trim()
+      });
+      ['newCliName','newCliPhone','newCliBrand','newCliModel','newCliPlate'].forEach(id => document.getElementById(id).value = '');
+      persistClients();
+      showToast('تمت إضافة الزبون');
+    }
+
+    function deleteClient(cid) {
+      state.clients = state.clients.filter(c => c.id !== cid);
+      persistClients();
+    }
+
+    function useClientFromModal(cid) {
+      document.getElementById('quickClientSelect').value = cid;
+      onQuickClientSelect();
+      closeClientsModal();
+    }
+
+    function renderClientsModalList() {
+      const q = (document.getElementById('clientsSearchInput').value || '').trim().toLowerCase();
+      const list = state.clients.filter(c => !q || [c.name, c.phone, c.plate, c.brand, c.model].join(' ').toLowerCase().includes(q));
+      const el = document.getElementById('clientsModalList');
+      if (!list.length) {
+        el.innerHTML = '<div style="text-align:center;color:#94a3b8;padding:16px;font-size:0.82rem;">لا يوجد زبناء مسجلون بعد.</div>';
+        return;
+      }
+      el.innerHTML = list.map(c => `
+        <div class="archive-card" style="margin-bottom:7px;display:flex;justify-content:space-between;align-items:center;gap:8px;">
+          <div style="font-size:0.8rem;">
+            <strong>${escapeHtml(c.name)}</strong> ${c.phone ? '• ' + escapeHtml(c.phone) : ''}
+            <div style="font-size:0.74rem;color:var(--muted);">${escapeHtml(c.brand || '')} ${escapeHtml(c.model || '')} ${c.plate ? '• اللوحة: ' + escapeHtml(c.plate) : ''}</div>
+          </div>
+          <div style="display:flex;gap:5px;">
+            <button type="button" class="ac-btn ac-btn-open" onclick="useClientFromModal('${c.id}')">اختيار</button>
+            <button type="button" class="ac-btn ac-btn-del" onclick="deleteClient('${c.id}')">حذف</button>
+          </div>
+        </div>
+      `).join('');
+    }
+
+    /* ================= AUTO NUMBERING & ARCHIVE ================= */
+    function generateNextAutoNumber(docType) {
+      const year = new Date().getFullYear();
+      const prefix = docType === 'FACTURE' ? `FAC-${year}-` : `DEV-${year}-`;
+      let maxSeq = 0;
+      state.archive.forEach(doc => {
+        if (doc.docType === docType && doc.docNumber) {
+          const m = String(doc.docNumber).trim().match(/(\d+)$/);
+          if (m) { const val = parseInt(m[1], 10); if (!isNaN(val) && val > maxSeq) maxSeq = val; }
+        }
+      });
+      return prefix + String(maxSeq + 1).padStart(4, '0');
+    }
+
+    function assignAutoNumber() {
+      document.getElementById('docNumber').value = generateNextAutoNumber(document.getElementById('docType').value);
+      renderPreview();
+    }
+
+    function onDocTypeManualChange() {
+      if (!state.archive.some(d => d.id === state.id)) {
+        document.getElementById('docNumber').value = generateNextAutoNumber(document.getElementById('docType').value);
+      }
+      renderPreview();
+    }
+
+    function loadLocalArchive() {
+      try { return JSON.parse(localStorage.getItem(KEY_ARCHIVE) || '[]'); } catch (e) { return []; }
+    }
+    function persistLocalArchive() {
+      localStorage.setItem(KEY_ARCHIVE, JSON.stringify(state.archive));
+      renderArchiveSidebar();
+    }
+    function toggleArchivePanel() { document.getElementById('mainGrid').classList.toggle('hide-archive'); }
+    function setArchiveFilter(flt) {
+      state.archiveFilter = flt;
+      ['ALL','DEVIS','FACTURE'].forEach(k => document.getElementById('flt' + k).classList.toggle('active', flt === k));
+      renderArchiveSidebar();
+    }
+
+    function renderArchiveSidebar() {
+      document.getElementById('topArchiveCount').textContent = String(state.archive.length);
+      document.getElementById('cntAll').textContent = String(state.archive.length);
+      document.getElementById('cntDevis').textContent = String(state.archive.filter(d => d.docType === 'DEVIS').length);
+      document.getElementById('cntFacture').textContent = String(state.archive.filter(d => d.docType === 'FACTURE').length);
+
+      const q = (document.getElementById('archiveSearchInput').value || '').trim().toLowerCase();
+      const filtered = state.archive.filter(doc => {
+        if (state.archiveFilter !== 'ALL' && doc.docType !== state.archiveFilter) return false;
+        if (q && ![doc.docNumber, doc.clientName, doc.clientPhone, doc.plate, doc.brand, doc.model].join(' ').toLowerCase().includes(q)) return false;
+        return true;
+      });
+
+      const container = document.getElementById('archiveList');
+      if (!filtered.length) {
+        container.innerHTML = '<div style="text-align:center;color:#94a3b8;font-size:0.78rem;padding:16px;">لا توجد وثائق محفوظة بعد.</div>';
+        return;
+      }
+
+      container.innerHTML = filtered.map(doc => {
+        const isDevis = doc.docType === 'DEVIS';
+        return `
+          <div class="archive-card ${doc.id === state.id ? 'current-doc' : ''}">
+            <div class="ac-top">
+              <div>
+                <span class="ac-type-badge ${isDevis ? 'ac-type-devis' : 'ac-type-facture'}">${isDevis ? 'DEVIS' : 'FACTURE'}</span>
+                <span class="ac-num">${escapeHtml(doc.docNumber || '—')}</span>
+                ${doc.convertedTo ? `<span class="ac-converted-tag">✓ ${escapeHtml(doc.convertedTo)}</span>` : ''}
+              </div>
+              <span style="font-size:0.68rem;color:#64748b;">${escapeHtml(doc.docDate || '')}</span>
+            </div>
+            <div class="ac-meta">
+              <div><strong>${escapeHtml(doc.clientName || '—')}</strong> • ${escapeHtml(doc.brand || '')} ${escapeHtml(doc.model || '')}</div>
+              <div>اللوحة: <strong>${escapeHtml(doc.plate || '—')}</strong> | <strong>${formatMoney(doc.totals && doc.totals.ttc)}</strong></div>
+            </div>
+            <div class="ac-actions">
+              <button type="button" class="ac-btn ac-btn-open" onclick="openDocFromArchive('${escapeHtml(doc.id)}')">📂 فتح</button>
+              ${isDevis ? `<button type="button" class="ac-btn ac-btn-convert" onclick="convertDevisToFacture('${escapeHtml(doc.id)}')">🔄 تحويل لفاتورة</button>` : ''}
+              <button type="button" class="ac-btn ac-btn-del" onclick="deleteDocFromArchive('${escapeHtml(doc.id)}')">حذف</button>
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function openDocFromArchive(docId) {
+      const doc = state.archive.find(d => d.id === docId);
+      if (!doc) return;
+      state.id = doc.id; state.convertedTo = doc.convertedTo || '';
+      state.pieces = JSON.parse(JSON.stringify(doc.pieces || []));
+      state.customServices = JSON.parse(JSON.stringify(doc.customServices || []));
+      state.presetServices = Array.isArray(doc.presetServices) && doc.presetServices.length
+        ? JSON.parse(JSON.stringify(doc.presetServices))
+        : DEFAULT_SERVICES.map(s => ({ ...s, enabled: false, qty: s.isHourly ? 0 : 1, price: s.defaultPrice }));
+
+      document.getElementById('docType').value = doc.docType || 'DEVIS';
+      document.getElementById('docNumber').value = doc.docNumber || '';
+      document.getElementById('docDate').value = doc.docDate || new Date().toISOString().slice(0, 10);
+      document.getElementById('clientName').value = doc.clientName || '';
+      document.getElementById('clientPhone').value = doc.clientPhone || '';
+      document.getElementById('plate').value = doc.plate || '';
+      document.getElementById('showStamp').checked = doc.showStamp !== false;
+      document.getElementById('tvaRate').value = doc.tvaRate !== undefined ? doc.tvaRate : 20;
+      document.getElementById('noteText').value = doc.noteText !== undefined ? doc.noteText : '';
+
+      const brandSel = document.getElementById('brandSelect');
+      if (CAR_BRANDS[doc.brand]) { brandSel.value = doc.brand; onBrandChange(doc.model); }
+      else if (doc.brand) { brandSel.value = 'Autre / أخرى'; onBrandChange(); document.getElementById('brandCustom').value = doc.brand; document.getElementById('modelCustom').value = doc.model || ''; }
+
+      renderQuickServicesUI(); renderPreview(); renderArchiveSidebar();
+    }
+
+    function convertDevisToFacture(devisId) {
+      const devis = state.archive.find(d => d.id === devisId);
+      if (!devis) return;
+      const newNum = generateNextAutoNumber('FACTURE');
+      const newId = 'fac-' + Date.now();
+      const fac = JSON.parse(JSON.stringify(devis));
+      fac.id = newId; fac.docType = 'FACTURE'; fac.docNumber = newNum;
+      fac.docDate = new Date().toISOString().slice(0, 10); fac.convertedTo = '';
+      devis.convertedTo = newNum;
+      state.archive.unshift(fac);
+      persistLocalArchive();
+      openDocFromArchive(newId);
+      showToast('تم تحويل الدوفي إلى فاتورة رقم ' + newNum);
+    }
+
+    function deleteDocFromArchive(docId) {
+      state.archive = state.archive.filter(d => d.id !== docId);
+      persistLocalArchive();
+    }
+
+    function startNewDocument(docType) {
+      state.id = (docType === 'FACTURE' ? 'fac-' : 'dev-') + Date.now();
+      state.convertedTo = ''; state.pieces = []; state.customServices = [];
+      state.presetServices.forEach(s => { s.enabled = false; s.qty = s.isHourly ? 0 : 1; });
+      renderQuickServicesUI();
+      document.getElementById('docType').value = docType;
+      document.getElementById('docNumber').value = generateNextAutoNumber(docType);
+      document.getElementById('docDate').value = new Date().toISOString().slice(0, 10);
+      document.getElementById('quickClientSelect').value = '';
+      document.getElementById('clientName').value = '';
+      document.getElementById('clientPhone').value = '';
+      document.getElementById('plate').value = '';
+      switchStep('pieces'); renderPreview(); renderArchiveSidebar();
+    }
+
+    /* ================= BRANDS, PARTS, SERVICES ================= */
+    function initBrandsDropdown() {
+      const brandSel = document.getElementById('brandSelect');
+      brandSel.innerHTML = Object.keys(CAR_BRANDS).map(b => `<option value="${escapeHtml(b)}">${escapeHtml(b)}</option>`).join('');
+      brandSel.value = 'Dacia'; onBrandChange('Logan');
+    }
+
+    function onBrandChange(preferredModel) {
+      const brand = document.getElementById('brandSelect').value;
+      const isOther = brand === 'Autre / أخرى';
+      document.getElementById('brandCustom').style.display = isOther ? 'block' : 'none';
+      const models = CAR_BRANDS[brand] || [];
+      const modelSel = document.getElementById('modelSelect');
+      if (isOther || !models.length) {
+        modelSel.innerHTML = '<option value="__CUSTOM__">كتابة يدوية...</option>';
+        modelSel.value = '__CUSTOM__';
+        document.getElementById('modelCustom').style.display = 'block';
+      } else {
+        modelSel.innerHTML = models.map(m => `<option value="${escapeHtml(m)}">${escapeHtml(m)}</option>`).join('') + '<option value="__CUSTOM__">— موديل آخر —</option>';
+        modelSel.value = (preferredModel && models.includes(preferredModel)) ? preferredModel : models[0];
+        document.getElementById('modelCustom').style.display = 'none';
+      }
+      renderPreview();
+    }
+
+    function onModelChange() {
+      document.getElementById('modelCustom').style.display = document.getElementById('modelSelect').value === '__CUSTOM__' ? 'block' : 'none';
+      renderPreview();
+    }
+
+    function getSelectedBrand() {
+      const b = document.getElementById('brandSelect').value;
+      return b === 'Autre / أخرى' ? (document.getElementById('brandCustom').value.trim() || '—') : b;
+    }
+    function getSelectedModel() {
+      const m = document.getElementById('modelSelect').value;
+      return m === '__CUSTOM__' ? (document.getElementById('modelCustom').value.trim() || '—') : m;
+    }
+
+    function getActionBadgeHtml(code, lang) {
+      const map = {
+        REPLACE:       { cls: 'op-replace', sym: '⇄', fr: 'Remplacement', ar: 'استبدال', fr_ar: 'Remplacement / استبدال' },
+        PAINT:         { cls: 'op-paint',   sym: '✦', fr: 'Peinture', ar: 'صباغة', fr_ar: 'Peinture / صباغة' },
+        REPLACE_PAINT: { cls: 'op-both',    sym: '⇄', fr: 'Rempl. + Peinture', ar: 'استبدال + صباغة', fr_ar: 'Rempl. + Peint. / استبدال وصباغة' },
+        REPAIR_PAINT:  { cls: 'op-both',    sym: '⚒', fr: 'Rép. + Peinture', ar: 'إصلاح + صباغة', fr_ar: 'Rép. + Peint. / إصلاح وصباغة' },
+        REPAIR:        { cls: 'op-repair',  sym: '⚒', fr: 'Réparation', ar: 'إصلاح', fr_ar: 'Réparation / إصلاح' }
+      };
+      const e = map[code] || map.REPLACE;
+      return `<span class="op-badge ${e.cls}"><span class="op-sym">${e.sym}</span><span>${escapeHtml(e[lang] || e.fr_ar)}</span></span>`;
+    }
+
+    function initPresetServices() {
+      state.presetServices = DEFAULT_SERVICES.map(s => ({ ...s, enabled: false, qty: s.isHourly ? 0 : 1, price: s.defaultPrice }));
+      renderQuickServicesUI();
+    }
+
+    function renderQuickServicesUI() {
+      document.getElementById('quickServicesContainer').innerHTML = state.presetServices.map((s, idx) => `
+        <div class="quick-service-row ${s.enabled ? 'active-srv' : ''}">
+          <div class="qs-top">
+            <label class="qs-check-label">
+              <input type="checkbox" ${s.enabled ? 'checked' : ''} onchange="togglePresetService(${idx}, this.checked)" />
+              <span>${escapeHtml(s.name)}</span>
+            </label>
+            <span class="qs-total">${formatMoney(s.enabled ? s.qty * s.price : 0)}</span>
+          </div>
+          <div class="qs-inputs">
+            <div class="qs-mini-field"><span>${s.isHourly ? 'عدد الساعات (H)' : 'الكمية (FF)'}</span><input type="number" min="0" step="${s.isHourly ? '0.5' : '1'}" value="${s.qty}" oninput="updatePresetService(${idx}, 'qty', this.value)" /></div>
+            <div class="qs-mini-field"><span>${s.isHourly ? 'ثمن الساعة (DH/H)' : 'الثمن (DH)'}</span><input type="number" min="0" step="10" value="${s.price}" oninput="updatePresetService(${idx}, 'price', this.value)" /></div>
+          </div>
+        </div>
+      `).join('');
+    }
+
+    function togglePresetService(idx, checked) {
+      const s = state.presetServices[idx];
+      s.enabled = checked;
+      if (checked && Number(s.qty) <= 0) s.qty = 1;
+      renderQuickServicesUI(); renderPreview();
+    }
+
+    function updatePresetService(idx, field, val) {
+      const s = state.presetServices[idx];
+      const num = parseFloat(val) || 0;
+      s[field] = num;
+      if (field === 'qty' && num > 0 && !s.enabled) s.enabled = true;
+      if (field === 'qty' && num <= 0 && s.enabled) s.enabled = false;
+      const rows = document.querySelectorAll('.quick-service-row');
+      if (rows[idx]) {
+        rows[idx].classList.toggle('active-srv', s.enabled);
+        rows[idx].querySelector('input[type="checkbox"]').checked = s.enabled;
+        rows[idx].querySelector('.qs-total').textContent = formatMoney(s.enabled ? s.qty * s.price : 0);
+      }
+      renderPreview();
+    }
+
+    function addCustomService() {
+      const name = document.getElementById('customServiceName').value.trim();
+      if (!name) return;
+      state.customServices.push({
+        id: 'cs-' + Date.now(), name, detail: '',
+        qty: parseFloat(document.getElementById('customServiceQty').value) || 1,
+        unit: document.getElementById('customServiceUnit').value,
+        price: parseFloat(document.getElementById('customServicePrice').value) || 0
+      });
+      document.getElementById('customServiceName').value = '';
+      renderPreview();
+    }
+
+    function removeCustomService(id) { state.customServices = state.customServices.filter(x => x.id !== id); renderPreview(); }
+
+    function getActiveServicesList() {
+      const fromPresets = state.presetServices
+        .filter(s => s.enabled && (Number(s.qty) > 0 || Number(s.price) > 0))
+        .map(s => ({ name: s.name, detail: s.detail, qty: Number(s.qty || 0), unit: s.unit, price: Number(s.price || 0) }));
+      return [...fromPresets, ...state.customServices];
+    }
+
+    function selectPartSection(sec) {
+      state.partSection = sec;
+      document.getElementById('btnCatCarrosserie').classList.toggle('active-carrosserie', sec === 'CARROSSERIE');
+      document.getElementById('btnCatMecanique').classList.toggle('active-mecanique', sec === 'MECANIQUE');
+      const isMec = sec === 'MECANIQUE';
+      document.getElementById('carrosserieSubFilterWrap').style.display = isMec ? 'none' : 'flex';
+      document.getElementById('opsCarrosserie').style.display = isMec ? 'none' : 'grid';
+      document.getElementById('opsMecanique').style.display = isMec ? 'grid' : 'none';
+      if (isMec && state.pieceAction !== 'REPLACE' && state.pieceAction !== 'REPAIR') selectPieceAction('REPLACE');
+      else if (!isMec && state.pieceAction === 'REPAIR') selectPieceAction('REPLACE');
+      populatePartCatalogDropdown();
+    }
+
+    function selectPieceAction(act) {
+      state.pieceAction = act;
+      document.querySelectorAll('#opsCarrosserie .action-pill-btn, #opsMecanique .action-pill-btn').forEach(btn => {
+        btn.classList.remove('active-replace', 'active-paint', 'active-repair', 'active-both');
+        if (btn.dataset.op === act) {
+          btn.classList.add(act === 'REPLACE' ? 'active-replace' : (act === 'PAINT' ? 'active-paint' : (act === 'REPAIR' ? 'active-repair' : 'active-both')));
+        }
+      });
+    }
+
+    function switchStep(step) {
+      document.getElementById('tabPieces').classList.toggle('active', step === 'pieces');
+      document.getElementById('tabServices').classList.toggle('active', step === 'services');
+      document.getElementById('tabAiPhoto').classList.toggle('active', step === 'ai');
+      document.getElementById('panelPieces').style.display = step === 'pieces' ? 'block' : 'none';
+      document.getElementById('panelServices').style.display = step === 'services' ? 'block' : 'none';
+      document.getElementById('panelAiPhoto').style.display = step === 'ai' ? 'block' : 'none';
+    }
+
+    function populatePartCatalogDropdown() {
+      const select = document.getElementById('partCatalogSelect');
+      const q = (document.getElementById('partSearchInput').value || '').trim().toLowerCase();
+      let list = state.partSection === 'MECANIQUE'
+        ? PARTS_CATALOG.mecanique.map(x => ({ ...x, grp: '' }))
+        : (document.getElementById('carrosserieSubFilter').value === 'carrosserie_exterieure'
+            ? PARTS_CATALOG.carrosserie_exterieure.map(x => ({ ...x, grp: '' }))
+            : (document.getElementById('carrosserieSubFilter').value === 'carrosserie_interieure'
+                ? PARTS_CATALOG.carrosserie_interieure.map(x => ({ ...x, grp: '' }))
+                : [...PARTS_CATALOG.carrosserie_exterieure.map(x => ({ ...x, grp: 'خارجية' })), ...PARTS_CATALOG.carrosserie_interieure.map(x => ({ ...x, grp: 'داخلية' }))]));
+      if (q) list = list.filter(i => i.fr.toLowerCase().includes(q) || i.ar.toLowerCase().includes(q));
+      window._catalogList = list;
+      select.innerHTML = `<option value="">— اختر من القائمة (${list.length} جزء) —</option>` +
+        list.map((i, idx) => `<option value="${idx}">${i.grp ? '[' + i.grp + '] ' : ''}${i.fr} / ${i.ar}</option>`).join('');
+    }
+
+    function onSelectCatalogPart() {
+      const idx = document.getElementById('partCatalogSelect').value;
+      if (idx === '' || !window._catalogList[idx]) return;
+      const i = window._catalogList[idx];
+      document.getElementById('pieceDesc').value = `${i.fr} / ${i.ar}`;
+    }
+
+    function addPieceItem() {
+      const desc = document.getElementById('pieceDesc').value.trim();
+      if (!desc) { showToast('أدخل وصف الجزء'); return; }
+      state.pieces.push({
+        id: 'p-' + Date.now() + Math.random().toString(36).slice(2,5),
+        section: state.partSection, desc, action: state.pieceAction,
+        qty: parseFloat(document.getElementById('pieceQty').value) || 1,
+        unit: document.getElementById('pieceUnit').value,
+        price: parseFloat(document.getElementById('piecePrice').value) || 0
+      });
+      document.getElementById('pieceDesc').value = '';
+      document.getElementById('piecePrice').value = '0';
+      renderPreview();
+    }
+
+    function removePiece(id) { state.pieces = state.pieces.filter(x => x.id !== id); renderPreview(); }
+
+    /* ================= PRINTING & PREVIEW ================= */
+    function onFormatChange() {
+      const fmt = document.getElementById('formatSelect').value;
+      document.getElementById('dynamicPageStyle').textContent = fmt === 'thermal-80'
+        ? '@page { size: 80mm auto; margin: 2mm; }'
+        : (fmt === 'thermal-58' ? '@page { size: 58mm auto; margin: 1.5mm; }' : '@page { size: A4 portrait; margin: 6mm; }');
+      renderPreview();
+    }
+
+    function applyOnePageScale() {
+      const sheet = document.getElementById('documentSheet');
+      sheet.style.zoom = '';
+      if (document.getElementById('formatSelect').value !== 'a4') return;
+      if (sheet.scrollHeight > 1040) sheet.style.zoom = Math.max(0.45, 1040 / sheet.scrollHeight).toFixed(3);
+    }
+    function printSinglePage() { applyOnePageScale(); setTimeout(() => window.print(), 60); }
+    window.addEventListener('beforeprint', applyOnePageScale);
+    window.addEventListener('afterprint', () => { document.getElementById('documentSheet').style.zoom = ''; });
+
+    function computeTotals() {
+      const carItems = state.pieces.filter(x => x.section !== 'MECANIQUE');
+      const mecItems = state.pieces.filter(x => x.section === 'MECANIQUE');
+      const activeServices = getActiveServicesList();
+      const carrosserie = carItems.reduce((s, x) => s + x.qty * x.price, 0);
+      const mecanique = mecItems.reduce((s, x) => s + x.qty * x.price, 0);
+      const services = activeServices.reduce((s, x) => s + x.qty * x.price, 0);
+      const ht = carrosserie + mecanique + services;
+      const tvaRate = parseFloat(document.getElementById('tvaRate').value) || 0;
+      const tva = ht * (tvaRate / 100);
+      return { carItems, mecItems, activeServices, carrosserie, mecanique, services, ht, tvaRate, tva, ttc: ht + tva };
+    }
+
+    function renderPreview() {
+      const lang = document.getElementById('langSelect').value;
+      const fmt = document.getElementById('formatSelect').value;
+      const t = I18N[lang] || I18N.fr_ar;
+      const tot = computeTotals();
+      document.documentElement.dir = t.dir;
+
+      const sheet = document.getElementById('documentSheet');
+      sheet.className = `sheet format-${fmt} tpl-${shopProfile.template || 'classic'}`;
+      sheet.dir = t.dir;
+
+      const renderRows = (arr) => arr.length ? arr.map(x => `
+        <tr>
+          <td>${escapeHtml(x.desc)}</td>
+          <td class="col-nowrap">${getActionBadgeHtml(x.action, lang)}</td>
+          <td class="col-nowrap" style="text-align:center;">${x.qty}</td>
+          <td class="col-nowrap" style="text-align:center;">${escapeHtml(x.unit)}</td>
+          <td class="col-nowrap" style="text-align:end;">${formatMoney(x.price)}</td>
+          <td class="col-nowrap" style="text-align:end;"><strong>${formatMoney(x.qty * x.price)}</strong></td>
+        </tr>`).join('') : '<tr><td colspan="6" style="text-align:center;color:#94a3b8;">—</td></tr>';
+
+      const srvRows = tot.activeServices.length ? tot.activeServices.map(x => `
+        <tr>
+          <td>${escapeHtml(x.name)}</td>
+          <td>${escapeHtml(x.detail || '—')}</td>
+          <td class="col-nowrap" style="text-align:center;">${x.qty}</td>
+          <td class="col-nowrap" style="text-align:center;">${escapeHtml(x.unit)}</td>
+          <td class="col-nowrap" style="text-align:end;">${formatMoney(x.price)}</td>
+          <td class="col-nowrap" style="text-align:end;"><strong>${formatMoney(x.qty * x.price)}</strong></td>
+        </tr>`).join('') : '<tr><td colspan="6" style="text-align:center;color:#94a3b8;">—</td></tr>';
+
+      const logoHtml = shopProfile.logoData
+        ? `<div class="logo-box" style="padding:4px 6px;"><img src="${shopProfile.logoData}" alt="Logo" /></div>`
+        : `<div class="logo-box"><strong>${escapeHtml(shopProfile.nameFr || 'GARAGE')}</strong></div>`;
+
+      const stampHtml = document.getElementById('showStamp').checked
+        ? (shopProfile.stampData
+            ? `<div class="stamp-img-wrap"><img src="${shopProfile.stampData}" alt="Cachet" /></div>`
+            : `<div class="stamp-box"><strong>${escapeHtml(shopProfile.nameFr || '')}</strong><div style="font-size:0.68rem;">CACHET & SIGNATURE${shopProfile.ice ? ' • ICE: ' + escapeHtml(shopProfile.ice) : ''}</div></div>`)
+        : '';
+
+      const footerParts = [
+        shopProfile.address,
+        shopProfile.phone ? 'Tél: ' + shopProfile.phone : '',
+        shopProfile.email,
+        shopProfile.ice ? 'ICE: ' + shopProfile.ice : '',
+        shopProfile.ifNum ? 'IF: ' + shopProfile.ifNum : '',
+        shopProfile.rc ? 'RC/CNSS: ' + shopProfile.rc : ''
+      ].filter(Boolean).join(' • ');
+
+      sheet.innerHTML = `
+        <div class="sheet-body">
+          <div class="doc-header">
+            <div>
+              <div class="shop-name-fr">${escapeHtml(shopProfile.nameFr || '')}</div>
+              ${shopProfile.nameAr ? `<div class="shop-name-ar">${escapeHtml(shopProfile.nameAr)}</div>` : ''}
+              ${shopProfile.sub ? `<div class="shop-sub">${escapeHtml(shopProfile.sub)}</div>` : ''}
+            </div>
+            ${logoHtml}
+          </div>
+          <div class="doc-banner">
+            <div>${escapeHtml(document.getElementById('docType').value === 'FACTURE' ? t.facture : t.devis)}</div>
+            <div>${escapeHtml(t.docNo)}: ${escapeHtml(document.getElementById('docNumber').value)} | ${escapeHtml(t.date)}: ${escapeHtml(document.getElementById('docDate').value)}</div>
+          </div>
+          <div class="meta-grid">
+            <div><strong>${escapeHtml(t.client)}:</strong> ${escapeHtml(document.getElementById('clientName').value || '—')}</div>
+            <div><strong>${escapeHtml(t.phone)}:</strong> ${escapeHtml(document.getElementById('clientPhone').value || '—')}</div>
+            <div><strong>${escapeHtml(t.brand)}:</strong> ${escapeHtml(getSelectedBrand())} • <strong>${escapeHtml(t.model)}:</strong> ${escapeHtml(getSelectedModel())}</div>
+            <div><strong>${escapeHtml(t.plate)}:</strong> ${escapeHtml(document.getElementById('plate').value || '—')}</div>
+          </div>
+
+          <div class="block-heading head-carrosserie"><span>${escapeHtml(t.carTitle)}</span><span>${tot.carItems.length}</span></div>
+          <table class="doc-table">
+            <thead><tr><th>${escapeHtml(t.desc)}</th><th>${escapeHtml(t.action)}</th><th>${escapeHtml(t.qty)}</th><th>${escapeHtml(t.unit)}</th><th>${escapeHtml(t.price)}</th><th>${escapeHtml(t.total)}</th></tr></thead>
+            <tbody>${renderRows(tot.carItems)}<tr class="subtotal-row"><td colspan="5">${escapeHtml(t.subCar)}</td><td class="col-nowrap" style="text-align:end;">${formatMoney(tot.carrosserie)}</td></tr></tbody>
+          </table>
+
+          <div class="block-heading head-mecanique"><span>${escapeHtml(t.mecTitle)}</span><span>${tot.mecItems.length}</span></div>
+          <table class="doc-table">
+            <thead><tr><th>${escapeHtml(t.desc)}</th><th>${escapeHtml(t.action)}</th><th>${escapeHtml(t.qty)}</th><th>${escapeHtml(t.unit)}</th><th>${escapeHtml(t.price)}</th><th>${escapeHtml(t.total)}</th></tr></thead>
+            <tbody>${renderRows(tot.mecItems)}<tr class="subtotal-row"><td colspan="5">${escapeHtml(t.subMec)}</td><td class="col-nowrap" style="text-align:end;">${formatMoney(tot.mecanique)}</td></tr></tbody>
+          </table>
+
+          <div class="block-heading head-services"><span>${escapeHtml(t.srvTitle)}</span><span>${tot.activeServices.length}</span></div>
+          <table class="doc-table">
+            <thead><tr><th>${escapeHtml(t.desc)}</th><th>${escapeHtml(t.detailCol)}</th><th>${escapeHtml(t.qty)}</th><th>${escapeHtml(t.unit)}</th><th>${escapeHtml(t.price)}</th><th>${escapeHtml(t.total)}</th></tr></thead>
+            <tbody>${srvRows}<tr class="subtotal-row"><td colspan="5">${escapeHtml(t.subSrv)}</td><td class="col-nowrap" style="text-align:end;">${formatMoney(tot.services)}</td></tr></tbody>
+          </table>
+        </div>
+
+        <div class="sheet-bottom">
+          <div class="bottom-summary-grid">
+            <div>
+              ${document.getElementById('noteText').value ? `<div class="note-box"><strong>Note:</strong> ${escapeHtml(document.getElementById('noteText').value)}</div>` : ''}
+              ${stampHtml}
+            </div>
+            <table class="totals-table">
+              <tr><td>${escapeHtml(t.totalHT)}</td><td>${formatMoney(tot.ht)}</td></tr>
+              <tr><td>${escapeHtml(t.tva)} (${tot.tvaRate}%)</td><td>${formatMoney(tot.tva)}</td></tr>
+              <tr class="ttc-row"><td>${escapeHtml(t.totalTTC)}</td><td>${formatMoney(tot.ttc)}</td></tr>
+            </table>
+          </div>
+          <div class="doc-footer">${escapeHtml(footerParts || shopProfile.nameFr)}</div>
+        </div>
+      `;
+
+      document.getElementById('piecesMiniList').innerHTML = state.pieces.map(p => `
+        <div class="mini-item">
+          <div><span class="badge-cat ${p.section === 'MECANIQUE' ? 'badge-mec' : 'badge-car'}">${p.section === 'MECANIQUE' ? 'ميكانيك' : 'كاروسري'}</span><strong>${escapeHtml(p.desc)}</strong> (${p.qty} × ${formatMoney(p.price)})</div>
+          <button type="button" class="btn-danger-ghost" onclick="removePiece('${p.id}')">حذف</button>
+        </div>`).join('');
+    }
+
+    function saveCurrentDocument() {
+      const tot = computeTotals();
+      let docNum = document.getElementById('docNumber').value.trim() || generateNextAutoNumber(document.getElementById('docType').value);
+      document.getElementById('docNumber').value = docNum;
+
+      const payload = {
+        id: state.id, convertedTo: state.convertedTo || '',
+        docType: document.getElementById('docType').value, docNumber: docNum,
+        docDate: document.getElementById('docDate').value,
+        clientName: document.getElementById('clientName').value.trim(),
+        clientPhone: document.getElementById('clientPhone').value.trim(),
+        brand: getSelectedBrand(), model: getSelectedModel(), plate: document.getElementById('plate').value.trim(),
+        showStamp: document.getElementById('showStamp').checked, tvaRate: tot.tvaRate,
+        noteText: document.getElementById('noteText').value.trim(),
+        pieces: JSON.parse(JSON.stringify(state.pieces)),
+        presetServices: JSON.parse(JSON.stringify(state.presetServices)),
+        customServices: JSON.parse(JSON.stringify(state.customServices)),
+        totals: tot
+      };
+
+      const idx = state.archive.findIndex(d => d.id === payload.id);
+      if (idx >= 0) state.archive[idx] = payload; else state.archive.unshift(payload);
+      persistLocalArchive();
+      showToast('تم حفظ الوثيقة (' + docNum + ') في السجل');
+    }
+
+    /* ================= GEMINI AI MULTI-PHOTO (DIRECT REST FOR SAAS) ================= */
+    let aiState = { photos: [], lastResult: null };
+    function setAiStatus(type, msg) {
+      const el = document.getElementById('aiStatusBanner');
+      el.className = 'ai-status-banner ' + (type === 'ok' ? 'ai-status-ok' : (type === 'loading' ? 'ai-status-loading' : 'ai-status-err'));
+      el.textContent = msg; el.style.display = 'block';
+    }
+    function compressImageFile(file) {
+      return new Promise(resolve => {
+        const reader = new FileReader();
+        reader.onload = e => {
+          const img = new Image();
+          img.onload = () => {
+            const maxDim = 1000; let w = img.width, h = img.height;
+            if (w > maxDim || h > maxDim) { if (w > h) { h = Math.round(h * maxDim / w); w = maxDim; } else { w = Math.round(w * maxDim / h); h = maxDim; } }
+            const c = document.createElement('canvas'); c.width = w; c.height = h;
+            c.getContext('2d').drawImage(img, 0, 0, w, h);
+            resolve({ id: 'ph-' + Date.now() + Math.random().toString(36).slice(2,5), base64: c.toDataURL('image/jpeg', 0.78), mimeType: 'image/jpeg' });
+          };
+          img.src = e.target.result;
+        };
+        reader.readAsDataURL(file);
+      });
+    }
+    async function onAccidentPhotosSelected(input) {
+      const files = Array.from(input.files || []).slice(0, Math.max(0, 6 - aiState.photos.length));
+      for (const f of files) aiState.photos.push(await compressImageFile(f));
+      input.value = '';
+      renderAiGallery();
+    }
+    function removeAccidentPhoto(id) { aiState.photos = aiState.photos.filter(p => p.id !== id); renderAiGallery(); }
+    function clearAllAccidentPhotos() { aiState.photos = []; document.getElementById('aiDetectedResultsWrap').style.display = 'none'; renderAiGallery(); }
+    function renderAiGallery(partsForBoxes) {
+      const gallery = document.getElementById('aiGallery');
+      document.getElementById('aiActionBar').style.display = aiState.photos.length ? 'flex' : 'none';
+      document.getElementById('aiPhotoCountBtn').textContent = String(aiState.photos.length);
+      const parts = Array.isArray(partsForBoxes) ? partsForBoxes : [];
+      gallery.innerHTML = aiState.photos.map((ph, idx) => {
+        const boxes = parts.filter(p => Number(p.photoIndex || 0) === idx && Array.isArray(p.box_2d) && p.box_2d.length === 4).map(p => {
+          const [ymin, xmin, ymax, xmax] = p.box_2d;
+          return `<div class="ai-box-overlay" style="top:${ymin/10}%;left:${xmin/10}%;width:${(xmax-xmin)/10}%;height:${(ymax-ymin)/10}%;"><span class="ai-box-label">${escapeHtml(p.desc_ar || p.desc_fr)}</span></div>`;
+        }).join('');
+        return `<div class="ai-photo-card"><span class="ai-photo-badge">صورة ${idx+1}</span><button type="button" class="ai-photo-del" onclick="removeAccidentPhoto('${ph.id}')">✕</button><img src="${ph.base64}" /><div>${boxes}</div></div>`;
+      }).join('');
+    }
+    async function runGeminiAnalysis() {
+      const apiKey = (shopProfile.geminiKey || '').trim();
+      if (!apiKey) { setAiStatus('err', 'يرجى إدخال مفتاح Gemini API في إعدادات المحل أولاً.'); openShopSettingsModal(false); return; }
+      setAiStatus('loading', '⏳ جاري تحليل ' + aiState.photos.length + ' صور بواسطة Gemini...');
+      try {
+        const promptText = 'أنت خبير فحص سيارات في المغرب. حلل الصور وأرجع JSON فقط: {"brand":"","model":"","plate":"","summary_ar":"","parts":[{"section":"CARROSSERIE أو MECANIQUE","desc_fr":"","desc_ar":"","action":"REPLACE أو PAINT أو REPLACE_PAINT أو REPAIR_PAINT أو REPAIR","severity":"بليغ","qty":1,"unit":"U","estimatedPrice":0,"photoIndex":0,"box_2d":[0,0,100,100]}],"suggestedServices":{"ingredientsPrice":850,"peintureHours":4,"tolierHours":3,"mecanicHours":0,"tecnisianHours":0}}';
+        const partsPayload = [{ text: promptText }, ...aiState.photos.map(p => ({ inline_data: { mime_type: 'image/jpeg', data: p.base64.replace(/^data:[^;]+;base64,/, '') } }))];
+        const resp = await fetch('https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent?key=' + encodeURIComponent(apiKey), {
+          method: 'POST', headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ contents: [{ parts: partsPayload }], generationConfig: { temperature: 0.2, response_mime_type: 'application/json' } })
+        });
+        const json = await resp.json();
+        if (!resp.ok) throw new Error(json.error ? json.error.message : 'API Error');
+        const txt = json.candidates[0].content.parts[0].text.replace(/^```json\s*/i, '').replace(/```$/i, '').trim();
+        const data = JSON.parse(txt);
+        aiState.lastResult = data;
+        const parts = Array.isArray(data.parts) ? data.parts : [];
+        setAiStatus('ok', '✅ تم اكتشاف ' + parts.length + ' أجزاء متضررة' + (data.summary_ar ? ' — ' + data.summary_ar : ''));
+        renderAiGallery(parts);
+        document.getElementById('aiDetectedCount').textContent = String(parts.length);
+        document.getElementById('aiDetectedList').innerHTML = parts.map((p, i) => `
+          <label class="ai-detected-item"><input type="checkbox" class="ai-part-cb" data-idx="${i}" checked />
+          <div><strong>${escapeHtml(p.desc_fr)} / ${escapeHtml(p.desc_ar)}</strong> — ${formatMoney(p.estimatedPrice)}</div></label>`).join('');
+        document.getElementById('aiDetectedResultsWrap').style.display = 'block';
+      } catch (err) {
+        setAiStatus('err', '❌ ' + err.message);
+      }
+    }
+    function applyAiResultsToDevis() {
+      const data = aiState.lastResult; if (!data) return;
+      if (data.plate) document.getElementById('plate').value = data.plate;
+      const parts = Array.isArray(data.parts) ? data.parts : [];
+      document.querySelectorAll('.ai-part-cb:checked').forEach(cb => {
+        const p = parts[parseInt(cb.dataset.idx, 10)];
+        if (p) state.pieces.push({ id: 'ai-' + Date.now() + Math.random().toString(36).slice(2,5), section: p.section === 'MECANIQUE' ? 'MECANIQUE' : 'CARROSSERIE', desc: `${p.desc_fr || ''} / ${p.desc_ar || ''}`, action: p.action || 'REPLACE', qty: Number(p.qty || 1), unit: p.unit || 'U', price: Number(p.estimatedPrice || 0) });
+      });
+      renderPreview(); showToast('تمت إضافة الأجزاء المكتشفة للدوفي!');
+    }
+
+
+    /* ================= GITHUB LICENSE GATE (1-YEAR EXPIRY) & GOOGLE DRIVE SYNC ================= */
+    // ضع هنا Google OAuth Client ID الخاص بك من Google Cloud Console ليعمل زر Google Drive مع كل الزبناء
+    const GOOGLE_CLIENT_ID = 'YOUR_GOOGLE_CLIENT_ID.apps.googleusercontent.com';
+    const KEY_AUTH_EMAIL = 'AUTODEVIS_CUSTOMER_EMAIL_V1';
+    const DRIVE_FILE_NAME = 'AutoDevis_Pro_Backup.json';
+
+    let currentLicense = null;
+    let driveAccessToken = null;
+    let tokenClient = null;
+
+    async function fetchLicensesList() {
+      // Fetches licenses.json from the same GitHub Pages repo (cache-busted so edits take effect immediately)
+      const resp = await fetch('./licenses.json?t=' + Date.now(), { cache: 'no-store' });
+      if (!resp.ok) throw new Error('تعذر قراءة ملف التراخيص licenses.json');
+      return await resp.json();
+    }
+
+    async function verifyCustomerEmail(silentEmail) {
+      const emailInput = document.getElementById('loginEmailInput');
+      const email = String(silentEmail || emailInput.value || '').trim().toLowerCase();
+      const errBox = document.getElementById('licenseErrorBox');
+      const renewBox = document.getElementById('expiredRenewalBox');
+
+      errBox.className = 'license-status-msg';
+      renewBox.style.display = 'none';
+
+      if (!email || !email.includes('@')) {
+        errBox.textContent = 'يرجى إدخال بريد إلكتروني صحيح (Gmail).';
+        errBox.className = 'license-status-msg err';
+        return;
+      }
+
+      try {
+        const data = await fetchLicensesList();
+        const customers = Array.isArray(data.customers) ? data.customers : [];
+        const record = customers.find(c => String(c.email || '').trim().toLowerCase() === email);
+
+        if (data.supportWhatsApp) {
+          document.getElementById('whatsappRenewLink').href =
+            'https://wa.me/' + data.supportWhatsApp + '?text=' + encodeURIComponent('السلام عليكم، أرغب في تجديد اشتراك AutoDevis Pro للبريد: ' + email);
+        }
+
+        if (!record) {
+          errBox.textContent = '❌ هذا البريد غير مسجل في النظام. تواصل مع الإدارة لتفعيل حسابك.';
+          errBox.className = 'license-status-msg err';
+          document.getElementById('licenseGate').classList.remove('hidden');
+          return;
+        }
+
+        if (record.active === false) {
+          errBox.textContent = '⛔ تم إيقاف هذا الحساب مؤقتاً. يرجى التواصل مع الإدارة.';
+          errBox.className = 'license-status-msg err';
+          renewBox.style.display = 'block';
+          document.getElementById('licenseGate').classList.remove('hidden');
+          return;
+        }
+
+        // Check 1-year expiration date
+        const today = new Date();
+        today.setHours(0, 0, 0, 0);
+        const expDate = new Date(record.expiresAt + 'T23:59:59');
+        const diffDays = Math.ceil((expDate - today) / (1000 * 60 * 60 * 24));
+
+        if (isNaN(expDate.getTime()) || diffDays <= 0) {
+          errBox.textContent = '⏳ انتهى اشتراكك السنوي بتاريخ ' + record.expiresAt + '.';
+          errBox.className = 'license-status-msg err';
+          renewBox.style.display = 'block';
+          document.getElementById('licenseGate').classList.remove('hidden');
+          return;
+        }
+
+        // Valid active license!
+        currentLicense = record;
+        localStorage.setItem(KEY_AUTH_EMAIL, email);
+        document.getElementById('licenseGate').classList.add('hidden');
+
+        // Pre-fill shop email if empty
+        if (!shopProfile.email) {
+          shopProfile.email = email;
+        }
+
+        const badge = document.getElementById('subDaysBadge');
+        badge.style.display = 'inline-block';
+        badge.textContent = 'متبقي ' + diffDays + ' يوم';
+        badge.classList.toggle('warn', diffDays <= 30);
+
+        if (!shopProfile.configured) {
+          openShopSettingsModal(true);
+        } else {
+          showToast('مرحباً ' + (record.shopName || email) + ' — متبقي ' + diffDays + ' يوم في اشتراكك');
+        }
+      } catch (err) {
+        // Fallback when opened locally via file:// instead of GitHub Pages
+        if (window.location.protocol === 'file:') {
+          localStorage.setItem(KEY_AUTH_EMAIL, email);
+          document.getElementById('licenseGate').classList.add('hidden');
+          showToast('وضع المعاينة المحلية (سيعمل التحقق التلقائي بعد الرفع على GitHub)');
+          if (!shopProfile.configured) openShopSettingsModal(true);
+          return;
+        }
+        errBox.textContent = '⚠️ تعذر التحقق من الاشتراك: ' + err.message;
+        errBox.className = 'license-status-msg err';
+      }
+    }
+
+    /* -------- Google Drive API v3 (Direct Customer Backup & Restore) -------- */
+    function requestDriveToken(callback) {
+      if (!GOOGLE_CLIENT_ID || GOOGLE_CLIENT_ID.startsWith('YOUR_GOOGLE_CLIENT_ID')) {
+        showToast('يرجى وضع Google Client ID في الكود لتفعيل الحفظ المباشر على Drive');
+        return;
+      }
+      if (!window.google || !google.accounts || !google.accounts.oauth2) {
+        showToast('جاري تحميل خدمة Google Drive، حاول بعد ثوانٍ...');
+        return;
+      }
+      if (!tokenClient) {
+        tokenClient = google.accounts.oauth2.initTokenClient({
+          client_id: GOOGLE_CLIENT_ID,
+          scope: 'https://www.googleapis.com/auth/drive.file',
+          hint: localStorage.getItem(KEY_AUTH_EMAIL) || '',
+          callback: (tokenResponse) => {
+            if (tokenResponse && tokenResponse.access_token) {
+              driveAccessToken = tokenResponse.access_token;
+              if (window._pendingDriveAction) {
+                const fn = window._pendingDriveAction;
+                window._pendingDriveAction = null;
+                fn();
+              }
+            }
+          }
+        });
+      }
+      if (driveAccessToken) {
+        callback();
+      } else {
+        window._pendingDriveAction = callback;
+        tokenClient.requestAccessToken({ prompt: 'consent' });
+      }
+    }
+
+    async function findDriveBackupFileId() {
+      const q = encodeURIComponent(`name='${DRIVE_FILE_NAME}' and trashed=false`);
+      const resp = await fetch(`https://www.googleapis.com/drive/v3/files?q=${q}&fields=files(id,name)`, {
+        headers: { Authorization: 'Bearer ' + driveAccessToken }
+      });
+      const data = await resp.json();
+      return (data.files && data.files.length) ? data.files[0].id : null;
+    }
+
+    function syncToGoogleDrive() {
+      requestDriveToken(async () => {
+        try {
+          showToast('⏳ جاري الحفظ في Google Drive...');
+          const backupObj = {
+            version: 'AutoDevisPro-1.0',
+            updatedAt: new Date().toISOString(),
+            customerEmail: localStorage.getItem(KEY_AUTH_EMAIL) || '',
+            shopProfile: shopProfile,
+            clients: state.clients,
+            archive: state.archive
+          };
+          const fileContent = JSON.stringify(backupObj, null, 2);
+          const existingId = await findDriveBackupFileId();
+
+          if (existingId) {
+            await fetch(`https://www.googleapis.com/upload/drive/v3/files/${existingId}?uploadType=media`, {
+              method: 'PATCH',
+              headers: { Authorization: 'Bearer ' + driveAccessToken, 'Content-Type': 'application/json' },
+              body: fileContent
+            });
+          } else {
+            const metadata = { name: DRIVE_FILE_NAME, mimeType: 'application/json' };
+            const form = new FormData();
+            form.append('metadata', new Blob([JSON.stringify(metadata)], { type: 'application/json' }));
+            form.append('file', new Blob([fileContent], { type: 'application/json' }));
+            await fetch('https://www.googleapis.com/upload/drive/v3/files?uploadType=multipart', {
+              method: 'POST',
+              headers: { Authorization: 'Bearer ' + driveAccessToken },
+              body: form
+            });
+          }
+          showToast('✅ تم حفظ جميع معلوماتك وفواتيرك في Google Drive بنجاح!');
+        } catch (err) {
+          showToast('❌ تعذر الحفظ في Drive: ' + err.message);
+        }
+      });
+    }
+
+    function restoreFromGoogleDrive() {
+      requestDriveToken(async () => {
+        try {
+          showToast('⏳ جاري البحث عن النسخة في Google Drive...');
+          const existingId = await findDriveBackupFileId();
+          if (!existingId) { showToast('لا توجد نسخة محفوظة بعد في Google Drive لهذا البريد'); return; }
+          const resp = await fetch(`https://www.googleapis.com/drive/v3/files/${existingId}?alt=media`, {
+            headers: { Authorization: 'Bearer ' + driveAccessToken }
+          });
+          const data = await resp.json();
+          if (data.shopProfile) { shopProfile = { ...shopProfile, ...data.shopProfile, configured: true }; localStorage.setItem(KEY_SHOP, JSON.stringify(shopProfile)); }
+          if (Array.isArray(data.clients)) { state.clients = data.clients; localStorage.setItem(KEY_CLIENTS, JSON.stringify(state.clients)); }
+          if (Array.isArray(data.archive)) { state.archive = data.archive; localStorage.setItem(KEY_ARCHIVE, JSON.stringify(state.archive)); }
+          applyShopTheme(); renderQuickClientsDropdown(); renderArchiveSidebar(); renderPreview();
+          showToast('✅ تم استرجاع جميع بياناتك من Google Drive بنجاح!');
+        } catch (err) {
+          showToast('❌ تعذر الاسترجاع من Drive: ' + err.message);
+        }
+      });
+    }
+
+
+    /* ================= PWA APP INSTALL & SERVICE WORKER ================= */
+    let deferredInstallPrompt = null;
+    window.addEventListener('beforeinstallprompt', (e) => {
+      e.preventDefault();
+      deferredInstallPrompt = e;
+      const btn = document.getElementById('btnInstallPwa');
+      if (btn) btn.style.display = 'inline-flex';
+    });
+
+    async function installPwaApp() {
+      if (!deferredInstallPrompt) return;
+      deferredInstallPrompt.prompt();
+      const { outcome } = await deferredInstallPrompt.userChoice;
+      if (outcome === 'accepted') {
+        document.getElementById('btnInstallPwa').style.display = 'none';
+        showToast('✅ تم تثبيت التطبيق على جهازك!');
+      }
+      deferredInstallPrompt = null;
+    }
+
+    if ('serviceWorker' in navigator && window.location.protocol !== 'file:') {
+      window.addEventListener('load', () => {
+        navigator.serviceWorker.register('./sw.js').catch(() => {});
+      });
+    }
+
+    /* ================= INIT ================= */
+    document.addEventListener('DOMContentLoaded', () => {
+      document.getElementById('docDate').value = new Date().toISOString().slice(0, 10);
+      loadShopProfile();
+      state.clients = loadClients();
+      state.archive = loadLocalArchive();
+      initBrandsDropdown();
+      initPresetServices();
+      selectPartSection('CARROSSERIE');
+      renderQuickClientsDropdown();
+      document.getElementById('docNumber').value = generateNextAutoNumber('DEVIS');
+      renderPreview();
+      renderArchiveSidebar();
+
+      // Check saved customer email & 1-year license on startup
+      const savedEmail = localStorage.getItem(KEY_AUTH_EMAIL);
+      if (savedEmail) {
+        document.getElementById('loginEmailInput').value = savedEmail;
+        verifyCustomerEmail(savedEmail);
+      } else {
+        document.getElementById('licenseGate').classList.remove('hidden');
+      }
+    });
+  </script>
+</body>
+</html>
