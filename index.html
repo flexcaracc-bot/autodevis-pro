@@ -290,31 +290,63 @@
 </head>
 <body>
 
-  <!-- EMAIL LOGIN & 1-YEAR LICENSE GATE -->
+  <!-- EMAIL LOGIN, REGISTRATION & PENDING APPROVAL GATE -->
   <div id="licenseGate" class="license-gate">
     <div class="license-card">
-      <div style="font-size:2.2rem;margin-bottom:6px;">🔐</div>
-      <h2>AutoDevis Pro — تسجيل الدخول</h2>
-      <p>أدخل بريدك الإلكتروني المسجّل لتفعيل اشتراكك السنوي وربط الحفظ السحابي على Google Drive</p>
+      <div style="font-size:2.1rem;margin-bottom:4px;">🔐</div>
+      <h2>AutoDevis Pro</h2>
+      <p>سجّل حسابك الجديد وانتظر التفعيل من الإدارة، أو ادخل ببريدك المفعّل</p>
+
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:6px;background:#f1f5f9;padding:4px;border-radius:10px;margin-bottom:12px;">
+        <button type="button" id="gateTabLogin" class="step-tab active" onclick="switchGateTab('login')">تسجيل الدخول</button>
+        <button type="button" id="gateTabRegister" class="step-tab" onclick="switchGateTab('register')">إنشاء حساب جديد</button>
+      </div>
 
       <div id="licenseErrorBox" class="license-status-msg"></div>
 
-      <div class="field-group" style="text-align:right;">
-        <label>البريد الإلكتروني (Gmail)</label>
-        <input type="email" id="loginEmailInput" placeholder="example@gmail.com" dir="ltr" style="text-align:left;padding:9px 11px;font-size:0.95rem;" />
+      <!-- LOGIN FORM -->
+      <div id="gateLoginForm">
+        <div class="field-group" style="text-align:right;">
+          <label>البريد الإلكتروني (Gmail)</label>
+          <input type="email" id="loginEmailInput" placeholder="example@gmail.com" dir="ltr" style="text-align:left;padding:9px 11px;font-size:0.95rem;" />
+        </div>
+        <button type="button" class="btn btn-primary" style="width:100%;justify-content:center;padding:10px;font-size:0.95rem;margin-top:6px;" onclick="verifyCustomerEmail()">
+          🚀 دخول والتحقق من التفعيل
+        </button>
       </div>
 
-      <button type="button" id="btnVerifyLicense" class="btn btn-primary" style="width:100%;justify-content:center;padding:10px;font-size:0.95rem;margin-top:6px;" onclick="verifyCustomerEmail()">
-        🚀 دخول وتفعيل الحساب
-      </button>
-
-      <div id="expiredRenewalBox" style="display:none;margin-top:14px;padding-top:12px;border-top:1px dashed #cbd5e1;">
-        <div style="font-size:0.82rem;font-weight:800;color:#b91c1c;margin-bottom:8px;">
-          انتهت مدة اشتراكك السنوي (سنة واحدة). للتجديد وتفعيل الحساب مجدداً:
+      <!-- REGISTER FORM -->
+      <div id="gateRegisterForm" style="display:none;text-align:right;">
+        <div class="field-group">
+          <label>اسم المحل / الكراج *</label>
+          <input type="text" id="regShopName" placeholder="مثال: GARAGE AL AMAL" />
         </div>
-        <a id="whatsappRenewLink" href="#" target="_blank" class="btn btn-mech" style="width:100%;justify-content:center;text-decoration:none;padding:9px;">
-          💬 تواصل عبر واتساب للتجديد
-        </a>
+        <div class="field-group">
+          <label>البريد الإلكتروني (Gmail) *</label>
+          <input type="email" id="regEmail" placeholder="example@gmail.com" dir="ltr" style="text-align:left;" />
+        </div>
+        <div class="field-group">
+          <label>رقم الهاتف / واتساب *</label>
+          <input type="text" id="regPhone" placeholder="06XXXXXXXX" dir="ltr" style="text-align:left;" />
+        </div>
+        <button type="button" class="btn btn-mech" style="width:100%;justify-content:center;padding:10px;font-size:0.95rem;margin-top:6px;" onclick="registerNewCustomer()">
+          📝 إرسال طلب التسجيل للتفعيل
+        </button>
+      </div>
+
+      <!-- PENDING / EXPIRED ACTION BOX -->
+      <div id="expiredRenewalBox" style="display:none;margin-top:14px;padding-top:12px;border-top:1px dashed #cbd5e1;">
+        <div id="renewalBoxText" style="font-size:0.82rem;font-weight:800;color:#b45309;margin-bottom:8px;">
+          حسابك بانتظار التفعيل من الأدمين. يمكنك مراسلة الإدارة لتسريع التفعيل:
+        </div>
+        <div style="display:flex;gap:6px;flex-direction:column;">
+          <a id="whatsappRenewLink" href="#" target="_blank" class="btn btn-mech" style="width:100%;justify-content:center;text-decoration:none;padding:9px;">
+            💬 تواصل عبر واتساب مع الإدارة
+          </a>
+          <button type="button" class="btn btn-light" style="width:100%;justify-content:center;" onclick="verifyCustomerEmail()">
+            🔄 تحديث الحالة (هل تم التفعيل؟)
+          </button>
+        </div>
       </div>
     </div>
   </div>
@@ -1620,8 +1652,9 @@
     }
 
 
-    /* ================= GITHUB LICENSE GATE (1-YEAR EXPIRY) & GOOGLE DRIVE SYNC ================= */
-    // ضع هنا Google OAuth Client ID الخاص بك من Google Cloud Console ليعمل زر Google Drive مع كل الزبناء
+    /* ================= REGISTRATION, ADMIN APPROVAL & 1-YEAR LICENSE ================= */
+    // ضع هنا رابط Google Apps Script Web App (/exec) بعد نشر ملف AdminBackend.gs
+    const API_URL = 'https://script.google.com/macros/s/AKfycbwKOJ-16QdEgnQQCbE4hBE1uSe01FQwIkZTXg1Qdx93Lz-NucbMzf2sU6ES_pcNqsqO5g/exec';
     const GOOGLE_CLIENT_ID = 'YOUR_GOOGLE_CLIENT_ID.apps.googleusercontent.com';
     const KEY_AUTH_EMAIL = 'AUTODEVIS_CUSTOMER_EMAIL_V1';
     const DRIVE_FILE_NAME = 'AutoDevis_Pro_Backup.json';
@@ -1630,11 +1663,66 @@
     let driveAccessToken = null;
     let tokenClient = null;
 
-    async function fetchLicensesList() {
-      // Fetches licenses.json from the same GitHub Pages repo (cache-busted so edits take effect immediately)
-      const resp = await fetch('./licenses.json?t=' + Date.now(), { cache: 'no-store' });
-      if (!resp.ok) throw new Error('تعذر قراءة ملف التراخيص licenses.json');
-      return await resp.json();
+    function switchGateTab(tab) {
+      document.getElementById('gateTabLogin').classList.toggle('active', tab === 'login');
+      document.getElementById('gateTabRegister').classList.toggle('active', tab === 'register');
+      document.getElementById('gateLoginForm').style.display = tab === 'login' ? 'block' : 'none';
+      document.getElementById('gateRegisterForm').style.display = tab === 'register' ? 'block' : 'none';
+      document.getElementById('licenseErrorBox').className = 'license-status-msg';
+      document.getElementById('expiredRenewalBox').style.display = 'none';
+    }
+
+    async function registerNewCustomer() {
+      const shopName = document.getElementById('regShopName').value.trim();
+      const email = document.getElementById('regEmail').value.trim().toLowerCase();
+      const phone = document.getElementById('regPhone').value.trim();
+      const errBox = document.getElementById('licenseErrorBox');
+      const renewBox = document.getElementById('expiredRenewalBox');
+
+      errBox.className = 'license-status-msg';
+      renewBox.style.display = 'none';
+
+      if (!shopName || !email || !email.includes('@')) {
+        errBox.textContent = 'يرجى إدخال اسم المحل وبريد إلكتروني صحيح.';
+        errBox.className = 'license-status-msg err';
+        return;
+      }
+
+      if (!API_URL || API_URL.startsWith('YOUR_APPS_SCRIPT')) {
+        errBox.textContent = 'يرجى ربط رابط AdminBackend (API_URL) داخل index.html أولاً.';
+        errBox.className = 'license-status-msg err';
+        return;
+      }
+
+      try {
+        errBox.textContent = '⏳ جاري إرسال طلب التسجيل...';
+        errBox.className = 'license-status-msg ok';
+        const resp = await fetch(API_URL, {
+          method: 'POST',
+          body: JSON.stringify({ action: 'register', email, shopName, phone })
+        });
+        const res = await resp.json();
+        if (!res.ok) {
+          errBox.textContent = '❌ ' + (res.error || 'تعذر التسجيل');
+          errBox.className = 'license-status-msg err';
+          return;
+        }
+
+        localStorage.setItem(KEY_AUTH_EMAIL, email);
+        document.getElementById('loginEmailInput').value = email;
+        switchGateTab('login');
+        errBox.textContent = '✅ تم تسجيل حسابك بنجاح! حسابك الآن بانتظار التفعيل من صفحة الأدمين.';
+        errBox.className = 'license-status-msg ok';
+        document.getElementById('renewalBoxText').textContent = '⏳ حسابك قيد الانتظار — أرسل رسالة للإدارة لتفعيل حسابك فوراً:';
+        if (res.supportWhatsApp) {
+          document.getElementById('whatsappRenewLink').href =
+            'https://wa.me/' + res.supportWhatsApp + '?text=' + encodeURIComponent('السلام عليكم، قمت بتسجيل حسابي في AutoDevis Pro (' + shopName + ' - ' + email + ') وأنتظر التفعيل.');
+        }
+        renewBox.style.display = 'block';
+      } catch (err) {
+        errBox.textContent = '⚠️ خطأ في الاتصال: ' + err.message;
+        errBox.className = 'license-status-msg err';
+      }
     }
 
     async function verifyCustomerEmail(silentEmail) {
@@ -1652,75 +1740,75 @@
         return;
       }
 
+      if (!API_URL || API_URL.startsWith('YOUR_APPS_SCRIPT')) {
+        errBox.textContent = 'يرجى وضع رابط AdminBackend (API_URL) داخل index.html أولاً.';
+        errBox.className = 'license-status-msg err';
+        return;
+      }
+
       try {
-        const data = await fetchLicensesList();
-        const customers = Array.isArray(data.customers) ? data.customers : [];
-        const record = customers.find(c => String(c.email || '').trim().toLowerCase() === email);
+        const resp = await fetch(API_URL, {
+          method: 'POST',
+          body: JSON.stringify({ action: 'check', email })
+        });
+        const res = await resp.json();
 
-        if (data.supportWhatsApp) {
+        if (res.supportWhatsApp) {
           document.getElementById('whatsappRenewLink').href =
-            'https://wa.me/' + data.supportWhatsApp + '?text=' + encodeURIComponent('السلام عليكم، أرغب في تجديد اشتراك AutoDevis Pro للبريد: ' + email);
+            'https://wa.me/' + res.supportWhatsApp + '?text=' + encodeURIComponent('السلام عليكم، بخصوص تفعيل/تجديد حساب AutoDevis Pro للبريد: ' + email);
         }
 
-        if (!record) {
-          errBox.textContent = '❌ هذا البريد غير مسجل في النظام. تواصل مع الإدارة لتفعيل حسابك.';
+        if (res.status === 'NOT_FOUND') {
+          errBox.textContent = '❌ هذا البريد غير مسجل بعد. اضغط على "إنشاء حساب جديد" في الأعلى لتسجيل حسابك.';
           errBox.className = 'license-status-msg err';
           document.getElementById('licenseGate').classList.remove('hidden');
           return;
         }
 
-        if (record.active === false) {
-          errBox.textContent = '⛔ تم إيقاف هذا الحساب مؤقتاً. يرجى التواصل مع الإدارة.';
+        if (res.status === 'PENDING') {
+          localStorage.setItem(KEY_AUTH_EMAIL, email);
+          errBox.textContent = '⏳ حسابك مسجل وهو الآن بانتظار التفعيل من صفحة الأدمين.';
           errBox.className = 'license-status-msg err';
+          document.getElementById('renewalBoxText').textContent = 'بمجرد أن يفعّلك الأدمين، اضغط على زر "تحديث الحالة" للدخول مباشرة:';
           renewBox.style.display = 'block';
           document.getElementById('licenseGate').classList.remove('hidden');
           return;
         }
 
-        // Check 1-year expiration date
-        const today = new Date();
-        today.setHours(0, 0, 0, 0);
-        const expDate = new Date(record.expiresAt + 'T23:59:59');
-        const diffDays = Math.ceil((expDate - today) / (1000 * 60 * 60 * 24));
-
-        if (isNaN(expDate.getTime()) || diffDays <= 0) {
-          errBox.textContent = '⏳ انتهى اشتراكك السنوي بتاريخ ' + record.expiresAt + '.';
+        if (res.status === 'SUSPENDED') {
+          errBox.textContent = '⛔ تم إيقاف هذا الحساب من طرف الإدارة.';
           errBox.className = 'license-status-msg err';
+          document.getElementById('renewalBoxText').textContent = 'لإعادة تفعيل حسابك تواصل مع الإدارة:';
           renewBox.style.display = 'block';
           document.getElementById('licenseGate').classList.remove('hidden');
           return;
         }
 
-        // Valid active license!
-        currentLicense = record;
-        localStorage.setItem(KEY_AUTH_EMAIL, email);
-        document.getElementById('licenseGate').classList.add('hidden');
-
-        // Pre-fill shop email if empty
-        if (!shopProfile.email) {
-          shopProfile.email = email;
+        if (res.status === 'EXPIRED') {
+          errBox.textContent = '⏳ انتهى اشتراكك السنوي بتاريخ ' + (res.expiresAt || '') + '.';
+          errBox.className = 'license-status-msg err';
+          document.getElementById('renewalBoxText').textContent = 'انتهت مدة السنة — تواصل معنا لتجديد الاشتراك لسنة أخرى:';
+          renewBox.style.display = 'block';
+          document.getElementById('licenseGate').classList.remove('hidden');
+          return;
         }
 
-        const badge = document.getElementById('subDaysBadge');
-        badge.style.display = 'inline-block';
-        badge.textContent = 'متبقي ' + diffDays + ' يوم';
-        badge.classList.toggle('warn', diffDays <= 30);
-
-        if (!shopProfile.configured) {
-          openShopSettingsModal(true);
-        } else {
-          showToast('مرحباً ' + (record.shopName || email) + ' — متبقي ' + diffDays + ' يوم في اشتراكك');
-        }
-      } catch (err) {
-        // Fallback when opened locally via file:// instead of GitHub Pages
-        if (window.location.protocol === 'file:') {
+        if (res.status === 'ACTIVE') {
+          currentLicense = res;
           localStorage.setItem(KEY_AUTH_EMAIL, email);
           document.getElementById('licenseGate').classList.add('hidden');
-          showToast('وضع المعاينة المحلية (سيعمل التحقق التلقائي بعد الرفع على GitHub)');
+          if (!shopProfile.email) shopProfile.email = email;
+
+          const badge = document.getElementById('subDaysBadge');
+          badge.style.display = 'inline-block';
+          badge.textContent = 'متبقي ' + res.diffDays + ' يوم';
+          badge.classList.toggle('warn', res.diffDays <= 30);
+
           if (!shopProfile.configured) openShopSettingsModal(true);
-          return;
+          else showToast('مرحباً ' + (res.shopName || email) + ' — متبقي ' + res.diffDays + ' يوم');
         }
-        errBox.textContent = '⚠️ تعذر التحقق من الاشتراك: ' + err.message;
+      } catch (err) {
+        errBox.textContent = '⚠️ تعذر الاتصال بالخادم: ' + err.message;
         errBox.className = 'license-status-msg err';
       }
     }

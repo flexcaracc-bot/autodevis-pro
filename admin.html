@@ -1,0 +1,173 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>لوحة تحكم الأدمين — AutoDevis Pro</title>
+  <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800&display=swap" rel="stylesheet">
+  <style>
+    :root { --navy: #0f2942; --primary: #d9480f; --green: #0f766e; --bg: #f1f5f9; --border: #cbd5e1; }
+    * { box-sizing: border-box; }
+    body { margin: 0; font-family: 'Cairo', sans-serif; background: var(--bg); color: var(--navy); }
+    .topbar { background: var(--navy); color: #fff; padding: 14px 20px; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px; }
+    .container { max-width: 1100px; margin: 20px auto; padding: 0 14px; }
+    .card { background: #fff; border-radius: 14px; border: 1px solid var(--border); padding: 18px; box-shadow: 0 4px 14px rgba(15,23,42,0.05); margin-bottom: 16px; }
+    .btn { border: none; border-radius: 8px; padding: 7px 12px; font-family: inherit; font-weight: 700; cursor: pointer; font-size: 0.84rem; }
+    .btn-primary { background: var(--primary); color: #fff; }
+    .btn-green { background: var(--green); color: #fff; }
+    .btn-warn { background: #b45309; color: #fff; }
+    .btn-danger { background: #b91c1c; color: #fff; }
+    .btn-light { background: #fff; color: var(--navy); border: 1px solid var(--border); }
+    input { border: 1px solid var(--border); border-radius: 8px; padding: 8px 10px; font-family: inherit; font-size: 0.9rem; width: 100%; }
+    .stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin-bottom: 14px; }
+    .stat-box { background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 10px; padding: 12px; text-align: center; }
+    .stat-num { font-size: 1.5rem; font-weight: 800; }
+    table { width: 100%; border-collapse: collapse; font-size: 0.85rem; }
+    th, td { border-bottom: 1px solid #e2e8f0; padding: 10px 8px; text-align: right; }
+    th { background: #f8fafc; font-weight: 800; }
+    .badge { padding: 3px 8px; border-radius: 6px; font-size: 0.74rem; font-weight: 800; display: inline-block; }
+    .b-pending { background: #fef3c7; color: #92400e; }
+    .b-active { background: #dcfce7; color: #166534; }
+    .b-suspended { background: #fee2e2; color: #991b1b; }
+    .actions { display: flex; gap: 5px; flex-wrap: wrap; }
+    @media (max-width: 720px) { .stats { grid-template-columns: 1fr; } table { display: block; overflow-x: auto; } }
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <div style="font-weight:800;font-size:1.05rem;">🛡️ لوحة تحكم الأدمين — AutoDevis Pro</div>
+    <div style="display:flex;gap:8px;">
+      <button class="btn btn-light" onclick="loadUsers()">🔄 تحديث القائمة</button>
+      <a href="./index.html" class="btn btn-primary" style="text-decoration:none;">الذهاب للتطبيق</a>
+    </div>
+  </header>
+
+  <main class="container">
+    <!-- Login Box -->
+    <div id="adminLoginCard" class="card" style="max-width:420px;margin:40px auto;text-align:center;">
+      <h2 style="margin-top:0;">🔐 دخول الأدمين</h2>
+      <p style="font-size:0.84rem;color:#64748b;">أدخل الرمز السري لإدارة وتفعيل حسابات الزبناء</p>
+      <input type="password" id="adminPinInput" placeholder="الرمز السري (الافتراضي: 123456)" style="margin-bottom:10px;text-align:center;" />
+      <button class="btn btn-primary" style="width:100%;padding:10px;" onclick="loginAdmin()">دخول</button>
+      <div id="adminErr" style="color:#b91c1c;font-size:0.82rem;font-weight:700;margin-top:8px;"></div>
+    </div>
+
+    <!-- Dashboard -->
+    <div id="adminDash" style="display:none;">
+      <div class="stats">
+        <div class="stat-box"><div style="font-size:0.8rem;color:#92400e;font-weight:700;">⏳ بانتظار التفعيل</div><div class="stat-num" id="stPending">0</div></div>
+        <div class="stat-box"><div style="font-size:0.8rem;color:#166534;font-weight:700;">✅ حسابات مفعّلة</div><div class="stat-num" id="stActive">0</div></div>
+        <div class="stat-box"><div style="font-size:0.8rem;color:#991b1b;font-weight:700;">⛔ موقوفة</div><div class="stat-num" id="stSusp">0</div></div>
+      </div>
+
+      <div class="card">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;flex-wrap:wrap;gap:8px;">
+          <h3 style="margin:0;">قائمة الزبناء المسجلين</h3>
+          <input type="text" id="searchBox" placeholder="🔍 بحث بالبريد أو اسم المحل..." style="max-width:260px;" oninput="renderTable()" />
+        </div>
+        <table>
+          <thead>
+            <tr>
+              <th>المحل / الزبون</th>
+              <th>البريد الإلكتروني</th>
+              <th>الهاتف</th>
+              <th>الحالة</th>
+              <th>تاريخ الانتهاء</th>
+              <th>إجراءات التفعيل</th>
+            </tr>
+          </thead>
+          <tbody id="usersTbody"></tbody>
+        </table>
+      </div>
+    </div>
+  </main>
+
+  <script>
+    // ضع هنا رابط Google Apps Script Web App (/exec) بعد نشر ملف AdminBackend.gs
+    const API_URL = 'https://script.google.com/macros/s/AKfycbwKOJ-16QdEgnQQCbE4hBE1uSe01FQwIkZTXg1Qdx93Lz-NucbMzf2sU6ES_pcNqsqO5g/exec';
+
+    let adminPin = '';
+    let allUsers = [];
+
+    async function apiCall(payload) {
+      if (!API_URL || API_URL.startsWith('YOUR_APPS_SCRIPT')) {
+        throw new Error('يرجى وضع رابط Apps Script في API_URL داخل admin.html أولاً');
+      }
+      const resp = await fetch(API_URL, {
+        method: 'POST',
+        body: JSON.stringify(payload)
+      });
+      return await resp.json();
+    }
+
+    async function loginAdmin() {
+      adminPin = document.getElementById('adminPinInput').value.trim();
+      document.getElementById('adminErr').textContent = '';
+      try {
+        const res = await apiCall({ action: 'admin_list', pin: adminPin });
+        if (!res.ok) {
+          document.getElementById('adminErr').textContent = res.error || 'رمز خاطئ';
+          return;
+        }
+        allUsers = res.users || [];
+        document.getElementById('adminLoginCard').style.display = 'none';
+        document.getElementById('adminDash').style.display = 'block';
+        renderTable();
+      } catch (err) {
+        document.getElementById('adminErr').textContent = err.message;
+      }
+    }
+
+    async function loadUsers() {
+      if (!adminPin) return;
+      try {
+        const res = await apiCall({ action: 'admin_list', pin: adminPin });
+        if (res.ok) { allUsers = res.users || []; renderTable(); }
+      } catch (err) { alert(err.message); }
+    }
+
+    async function updateUser(email, mode) {
+      if (mode === 'DELETE' && !confirm('هل أنت متأكد من حذف هذا الحساب نهائياً؟')) return;
+      try {
+        const res = await apiCall({ action: 'admin_update', pin: adminPin, email, mode });
+        if (!res.ok) { alert(res.error || 'حدث خطأ'); return; }
+        await loadUsers();
+      } catch (err) { alert(err.message); }
+    }
+
+    function renderTable() {
+      const q = (document.getElementById('searchBox').value || '').trim().toLowerCase();
+      document.getElementById('stPending').textContent = allUsers.filter(u => u.status === 'PENDING').length;
+      document.getElementById('stActive').textContent = allUsers.filter(u => u.status === 'ACTIVE').length;
+      document.getElementById('stSusp').textContent = allUsers.filter(u => u.status === 'SUSPENDED').length;
+
+      const list = allUsers.filter(u => !q || (u.email + ' ' + u.shopName + ' ' + u.phone).toLowerCase().includes(q));
+      const tbody = document.getElementById('usersTbody');
+      if (!list.length) {
+        tbody.innerHTML = '<tr><td colspan="6" style="text-align:center;color:#64748b;padding:20px;">لا يوجد زبناء مسجلون بعد.</td></tr>';
+        return;
+      }
+      tbody.innerHTML = list.map(u => {
+        const stCls = u.status === 'ACTIVE' ? 'b-active' : (u.status === 'SUSPENDED' ? 'b-suspended' : 'b-pending');
+        const stTxt = u.status === 'ACTIVE' ? '✅ مفعّل' : (u.status === 'SUSPENDED' ? '⛔ موقوف' : '⏳ بانتظار التفعيل');
+        return `
+          <tr>
+            <td><strong>${u.shopName || '—'}</strong></td>
+            <td dir="ltr" style="text-align:left;">${u.email}</td>
+            <td dir="ltr" style="text-align:left;">${u.phone || '—'}</td>
+            <td><span class="badge ${stCls}">${stTxt}</span></td>
+            <td>${u.expiresAt || '—'}</td>
+            <td>
+              <div class="actions">
+                <button class="btn btn-green" onclick="updateUser('${u.email}', 'ACTIVATE_1Y')">✅ تفعيل سنة</button>
+                <button class="btn btn-warn" onclick="updateUser('${u.email}', 'SUSPEND')">⛔ إيقاف</button>
+                <button class="btn btn-danger" onclick="updateUser('${u.email}', 'DELETE')">🗑️</button>
+              </div>
+            </td>
+          </tr>
+        `;
+      }).join('');
+    }
+  </script>
+</body>
+</html>
